@@ -10,6 +10,7 @@ import { Badge } from "@/components/Badge";
 import { Comment, CommentForm } from "@/components/Comment";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { DayCard } from "@/components/DayCard";
+import { DayEditor } from "@/components/DayEditor";
 import { Input, Textarea } from "@/components/Field";
 import { KindBadge } from "@/components/KindBadge";
 import { MemberLegend } from "@/components/MemberLegend";
@@ -95,6 +96,8 @@ export default function UiPage() {
   const [calendarDate, setCalendarDate] = useState("2026-12-12");
   const [isDeleting, setIsDeleting] = useState(false);
   const [comment, setComment] = useState("");
+  const [dayTitle, setDayTitle] = useState("1,600m × 6~7");
+  const [isDayOpen, setIsDayOpen] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
   function showToast(message: string) {
@@ -333,6 +336,31 @@ export default function UiPage() {
           title="오사카 마라톤"
           badge={<KindBadge kind="race" />}
           sub="42.195km · 오사카"
+        />
+      </Section>
+
+      <Section title="DayEditor">
+        <DayEditor
+          dayIndex={1}
+          dayNumber={8}
+          title={dayTitle}
+          description="A조 5:30/km · B조 5:45/km"
+          kind="required"
+          isOpen={isDayOpen}
+          onToggle={() => setIsDayOpen(!isDayOpen)}
+          onChange={(changes) => changes.title !== undefined && setDayTitle(changes.title)}
+          onMove={(to) => showToast(`${DAY_NAMES[to]}요일로 옮겨요`)}
+        />
+        <DayEditor
+          dayIndex={6}
+          dayNumber={28}
+          title="오사카 마라톤"
+          description="42.195km · 오사카"
+          kind="race"
+          isOpen={false}
+          onToggle={() => {}}
+          onChange={() => {}}
+          onMove={() => {}}
         />
       </Section>
 

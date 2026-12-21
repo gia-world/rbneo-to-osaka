@@ -14,11 +14,9 @@ import { PhotoTiles } from "@/components/PhotoTiles";
 import { RecordCard, RecordMemo } from "@/components/RecordCard";
 import { certifyLabel, homeworkDetail, longDate } from "@/lib/detail";
 import { useSampleStore } from "@/lib/sample-store";
-import type { User } from "@/lib/types";
+import { dayIndex } from "@/lib/dates";
+import type { Homework, User } from "@/lib/types";
 import { linkTo } from "@/lib/viewer";
-
-/** 숙제 관리 화면을 만들면 true로 바꾼다. 그 전까지는 코치에게도 "숙제 수정"을 숨긴다. */
-const HOMEWORK_EDITING_READY = false;
 
 export function DetailScreen({
   homeworkId,
@@ -31,9 +29,40 @@ export function DetailScreen({
   today: string;
   query: string;
 }) {
+  const homework = useSampleStore().homework.find((h) => h.id === homeworkId);
+  if (!homework) {
+    return (
+      <PageShell
+        role={viewer.role}
+        activeTab="week"
+        query={query}
+        header={
+          <>
+            <BackLink href={linkTo("/week", query)} />
+            <h1 className="text-page font-bold">숙제 상세</h1>
+          </>
+        }
+      >
+        <p className="py-12 text-center text-sub">숙제를 찾을 수 없어요.</p>
+      </PageShell>
+    );
+  }
+  return <HomeworkDetailView homework={homework} viewer={viewer} today={today} query={query} />;
+}
+
+function HomeworkDetailView({
+  homework,
+  viewer,
+  today,
+  query,
+}: {
+  homework: Homework;
+  viewer: User;
+  today: string;
+  query: string;
+}) {
   const store = useSampleStore();
   const { users, submissions, comments, addComment, deleteComment, setFlash } = store;
-  const homework = store.homework.find((h) => h.id === homeworkId)!;
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -50,8 +79,13 @@ export function DetailScreen({
         <>
           <div className="flex items-center justify-between">
             <BackLink href={linkTo("/week", query, { week: homework.week })} />
-            {viewer.role === "coach" && HOMEWORK_EDITING_READY && (
-              <TextLink href={linkTo("/homework", query, { week: homework.week })}>
+            {viewer.role === "coach" && homework.kind !== "race" && (
+              <TextLink
+                href={linkTo("/homework", query, {
+                  week: homework.week,
+                  day: dayIndex(homework.date),
+                })}
+              >
                 숙제 수정
               </TextLink>
             )}

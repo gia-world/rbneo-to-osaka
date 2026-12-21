@@ -7,8 +7,11 @@ export type EditableKind = Exclude<HomeworkKind, "race">;
 
 export const EDITABLE_KINDS: readonly EditableKind[] = ["required", "optional", "rest"];
 
-/** 요일 하나의 입력. 월요일부터 일요일까지 7개. */
-export type DayDraft = { title: string; description: string; kind: HomeworkKind };
+/**
+ * 요일 하나의 입력. 월요일부터 일요일까지 7개이고, 배열 자리가 곧 요일이다.
+ * id는 이미 등록된 숙제의 id. 요일을 옮기면 id가 함께 옮겨가서 올린 기록이 그 숙제에 그대로 붙는다.
+ */
+export type DayDraft = { id?: string; title: string; description: string; kind: HomeworkKind };
 
 export type WeekDraft = { days: DayDraft[]; goal: string };
 
@@ -125,7 +128,12 @@ export function weekDraft(
   const list = homework.filter((h) => h.week === week).sort((a, b) => a.date.localeCompare(b.date));
   if (!list.length) return null;
   return {
-    days: list.map((h) => ({ title: h.title, description: h.description, kind: h.kind })),
+    days: list.map((h) => ({
+      id: h.id,
+      title: h.title,
+      description: h.description,
+      kind: h.kind,
+    })),
     goal: weeks.find((w) => w.week === week)?.goal ?? "",
   };
 }
@@ -144,21 +152,32 @@ export function checkWeekDraft(week: number, days: readonly DayDraft[]): string 
 
 /** 인증이 이미 있는데 종류가 바뀌는 숙제. 저장 전에 안내한다. */
 export function kindChangesWithRecords(
-  week: number,
   days: readonly DayDraft[],
   homework: readonly Homework[],
   submissions: readonly Submission[],
 ): Homework[] {
-  return homework.filter((h) => {
-    if (h.week !== week) return false;
-    const day = days[Math.round((Date.parse(h.date) - Date.parse(dateOf(week, 0))) / 86_400_000)];
-    return day && day.kind !== h.kind && submissions.some((s) => s.homeworkId === h.id);
+  return days.flatMap((day) => {
+    const old = homework.find((h) => h.id === day.id);
+    const changed = old && old.kind !== day.kind;
+    return changed && submissions.some((s) => s.homeworkId === old.id) ? [old] : [];
   });
 }
 
 /**
- * 한 주의 숙제를 저장한 결과. id는 "w{주차}d{요일}"로 정해져서 이미 올린 인증은 그대로 이어진다.
- * 내용이나 종류가 바뀐 숙제에는 "수정됨"을 남기고,
+ * 요일 옮기기: from 요일의 숙제를 to 요일로 보내고, to 요일에 있던 것은 from 요일로 온다.
+ * 대회 날은 정해져 있어서 옮기지 않는다.
+ */
+export function moveDay(days: readonly DayDraft[], from: number, to: number): DayDraft[] {
+  if (from === to || days[from]?.kind === "race" || days[to]?.kind === "race") return [...days];
+  const next = [...days];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
+
+/**
+ * 한 주의 숙제를 저장한 결과. 이미 있던 숙제는 id를 그대로 두어 올린 인증이 그 숙제에 이어지고,
+ * 요일을 옮기면 날짜만 바뀐다 (대체 표시는 새 날짜로 다시 계산된다). 새 숙제는 "w{주차}d{요일}".
+ * 내용, 종류, 요일이 바뀐 숙제에는 "수정됨"을 남기고,
  * 필수에서 다른 종류로 바뀐 숙제는 이미 인증한 멤버를 완료로 계속 세도록 표시해 둔다.
  */
 export function applyWeekDraft(
@@ -168,16 +187,24 @@ export function applyWeekDraft(
   weeks: readonly Week[],
 ): { homework: Homework[]; weeks: Week[]; isNew: boolean } {
   const before = new Map(homework.filter((h) => h.week === week).map((h) => [h.id, h]));
+  const taken = new Set(homework.map((h) => h.id));
+  const newId = (day: number) => {
+    let id = `w${week}d${day}`;
+    for (let n = 2; taken.has(id); n++) id = `w${week}d${day}-${n}`;
+    taken.add(id);
+    return id;
+  };
+
   const saved: Homework[] = draft.days.map((day, i) => {
-    const id = `w${week}d${i}`;
     const title = day.title.trim() || (day.kind === "rest" ? "휴식" : "");
     const description = day.description.trim();
-    const old = before.get(id);
+    const date = dateOf(week, i);
+    const old = day.id ? before.get(day.id) : undefined;
     if (!old) {
       return {
-        id,
+        id: newId(i),
         week,
-        date: dateOf(week, i),
+        date,
         title,
         description,
         kind: day.kind,
@@ -185,9 +212,14 @@ export function applyWeekDraft(
         wasRequired: false,
       };
     }
-    const changed = old.title !== title || old.description !== description || old.kind !== day.kind;
+    const changed =
+      old.title !== title ||
+      old.description !== description ||
+      old.kind !== day.kind ||
+      old.date !== date;
     return {
       ...old,
+      date,
       title,
       description,
       kind: day.kind,

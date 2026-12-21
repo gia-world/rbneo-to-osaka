@@ -9,6 +9,7 @@ import {
   guessKind,
   isWeekDraftChanged,
   kindChangesWithRecords,
+  moveDay,
   parseHomeworkTable,
   splitTable,
   weekDraft,
@@ -125,10 +126,10 @@ test("인증이 있는 숙제의 종류를 바꾸면 저장 전에 알려준다"
   const draft = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
   const days = draft.days.map((d, i) => (i === 4 ? { ...d, kind: "optional" as const } : d));
   assert.deepEqual(
-    kindChangesWithRecords(1, days, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS).map((h) => h.id),
+    kindChangesWithRecords(days, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS).map((h) => h.id),
     ["w1d4"],
   );
-  assert.deepEqual(kindChangesWithRecords(1, draft.days, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS), []);
+  assert.deepEqual(kindChangesWithRecords(draft.days, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS), []);
 });
 
 test("필수가 선택으로 바뀌어도 이미 인증한 멤버는 완료로 계속 세고, 안 한 멤버는 뺀다", () => {
@@ -146,4 +147,37 @@ test("필수가 선택으로 바뀌어도 이미 인증한 멤버는 완료로 �
     done: 2,
     due: 3,
   });
+});
+
+test("요일을 옮기면 숙제 id가 함께 옮겨가 기록이 그대로 붙고, 대체는 새 날짜로 다시 계산된다", () => {
+  const draft = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  // 화요일 인터벌을 수요일로, 수요일 선택 숙제를 화요일로
+  const days = moveDay(draft.days, 1, 2);
+  assert.equal(days[2].id, "w1d1");
+  const { homework } = applyWeekDraft(1, { ...draft, days }, SAMPLE_HOMEWORK, SAMPLE_WEEKS);
+  const interval = homework.find((h) => h.id === "w1d1")!;
+  assert.equal(interval.date, "2026-12-09");
+  assert.equal(interval.edited, true);
+  // 지혜는 수요일에 뛰었으니 이제 그날 한 것이고, 다른 멤버는 화요일에 미리 한 대체가 된다.
+  const week1 = homework.filter((h) => h.week === 1);
+  assert.deepEqual(achievement("u1", week1, SAMPLE_SUBMISSIONS, "2026-12-12", 1), {
+    done: 3,
+    due: 4,
+  });
+});
+
+test("대회 날은 옮기지 않는다", () => {
+  const draft = weekDraft(12, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  assert.deepEqual(moveDay(draft.days, 5, 6), draft.days);
+});
+
+test("새로 등록한 숙제 id가 이미 있으면 겹치지 않게 만든다", () => {
+  const draft = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  // 월요일(휴식)을 비우고 새 숙제로 바꾼 것처럼 id 없이 넣는다
+  const days = draft.days.map((d, i) =>
+    i === 0 ? { title: "조깅", description: "", kind: "required" as const } : d,
+  );
+  const { homework } = applyWeekDraft(1, { ...draft, days }, SAMPLE_HOMEWORK, SAMPLE_WEEKS);
+  assert.ok(homework.some((h) => h.id === "w1d0-2" && h.title === "조깅"));
+  assert.equal(homework.filter((h) => h.week === 1).length, 7);
 });

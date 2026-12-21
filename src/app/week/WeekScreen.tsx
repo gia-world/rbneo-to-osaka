@@ -117,7 +117,7 @@ export function WeekScreen({
         <div className="py-12 text-center">
           <p className="mb-4 text-sub">아직 등록된 숙제가 없어요.</p>
           {viewer.role === "coach" && (
-            <ButtonLink href={linkTo("/homework", query)}>숙제 등록하기</ButtonLink>
+            <ButtonLink href={linkTo("/homework", query, { week })}>숙제 등록하기</ButtonLink>
           )}
         </div>
       )}

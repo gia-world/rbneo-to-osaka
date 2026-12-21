@@ -1,0 +1,280 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/Button";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
+import { DayEditor } from "@/components/DayEditor";
+import { Textarea } from "@/components/Field";
+import { useLeaveGuard } from "@/components/LeaveGuard";
+import { ErrorText } from "@/components/Message";
+import { PageShell } from "@/components/PageShell";
+import { Segment } from "@/components/Segment";
+import { WeekPicker } from "@/components/WeekPicker";
+import { dayOfMonth } from "@/lib/dates";
+import {
+  applyWeekDraft,
+  blankDays,
+  checkWeekDraft,
+  defaultAdminWeek,
+  isWeekDraftChanged,
+  kindChangesWithRecords,
+  moveDay,
+  parseHomeworkTable,
+  registeredWeeks,
+  weekDraft,
+  type WeekDraft,
+} from "@/lib/homework-admin";
+import { useSampleStore } from "@/lib/sample-store";
+import type { User } from "@/lib/types";
+import { linkTo } from "@/lib/viewer";
+import { dateOf } from "@/lib/weeks";
+
+const MODES = [
+  { value: "paste", label: "표 붙여넣기" },
+  { value: "manual", label: "직접 입력" },
+] as const;
+
+export function HomeworkScreen({
+  viewer,
+  query,
+  initialWeek,
+  openDay,
+}: {
+  viewer: User;
+  query: string;
+  /** 없으면 아직 숙제가 없는 첫 주 */
+  initialWeek: number | null;
+  /** 숙제 상세의 "숙제 수정"으로 들어오면 그 요일을 펼쳐 둔다. */
+  openDay: number | null;
+}) {
+  const { homework } = useSampleStore();
+  const [week, setWeek] = useState(() => initialWeek ?? defaultAdminWeek(homework));
+  const [pendingWeek, setPendingWeek] = useState<number | null>(null);
+  const isDirty = useRef(false);
+
+  const header = (
+    <>
+      <h1 className="text-page font-bold">숙제 관리</h1>
+      <p className="mt-1 text-small text-sub">등록하면 멤버와 스탭에게 바로 보여요</p>
+    </>
+  );
+
+  if (viewer.role !== "coach") {
+    return (
+      <PageShell role={viewer.role} query={query} header={header}>
+        <p className="py-12 text-center text-sub">숙제 관리는 코치님만 할 수 있어요.</p>
+      </PageShell>
+    );
+  }
+
+  function changeWeek(next: number) {
+    if (next === week) return;
+    if (isDirty.current) setPendingWeek(next);
+    else setWeek(next);
+  }
+
+  return (
+    <PageShell role={viewer.role} activeTab="homework" query={query} header={header}>
+      <div className="flex justify-center">
+        <WeekPicker week={week} registeredWeeks={registeredWeeks(homework)} onChange={changeWeek} />
+      </div>
+
+      <WeekEditor
+        // 주차를 옮기면 처음부터 다시 채운다.
+        key={week}
+        week={week}
+        query={query}
+        openDay={week === initialWeek ? openDay : null}
+        onDirtyChange={(dirty) => {
+          isDirty.current = dirty;
+        }}
+      />
+
+      {pendingWeek !== null && (
+        <ConfirmSheet
+          title="저장하지 않고 옮길까요?"
+          body="쓰던 내용이 사라져요."
+          confirmLabel="옮기기"
+          onClose={() => setPendingWeek(null)}
+          onConfirm={() => {
+            isDirty.current = false;
+            setWeek(pendingWeek);
+            setPendingWeek(null);
+          }}
+        />
+      )}
+    </PageShell>
+  );
+}
+
+function WeekEditor({
+  week,
+  query,
+  openDay,
+  onDirtyChange,
+}: {
+  week: number;
+  query: string;
+  openDay: number | null;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const router = useRouter();
+  const { homework, weeks, submissions, saveWeek, setFlash } = useSampleStore();
+  const [initial] = useState(() => weekDraft(week, homework, weeks));
+  const [draft, setDraft] = useState<WeekDraft | null>(initial);
+  const [mode, setMode] = useState<"paste" | "manual">("paste");
+  const [pasteText, setPasteText] = useState("");
+  const [pasteError, setPasteError] = useState("");
+  const [open, setOpen] = useState<number | null>(openDay);
+  const [error, setError] = useState("");
+  const [isWarning, setIsWarning] = useState(false);
+  const isNew = initial === null;
+
+  const dirty = isWeekDraftChanged(draft, initial) || (!draft && pasteText.trim() !== "");
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+  useLeaveGuard(dirty);
+
+  function startManual() {
+    setDraft({ days: blankDays(), goal: "" });
+    setOpen(0);
+  }
+
+  function splitPaste() {
+    const result = parseHomeworkTable(pasteText);
+    if (!result.ok) return setPasteError(result.message);
+    setPasteError("");
+    setDraft({ days: result.days, goal: draft?.goal ?? "" });
+    setOpen(null);
+  }
+
+  function update(next: WeekDraft) {
+    setDraft(next);
+    setError("");
+  }
+
+  function commit() {
+    if (!draft) return;
+    const result = applyWeekDraft(week, draft, homework, weeks);
+    saveWeek(result.homework, result.weeks);
+    onDirtyChange(false);
+    setFlash(`${week}주차 숙제를 ${result.isNew ? "등록했어요" : "수정했어요"}`);
+    router.push(linkTo("/week", query, { week }));
+  }
+
+  function save() {
+    if (!draft) return;
+    const message = checkWeekDraft(week, draft.days);
+    if (message) return setError(message);
+    if (kindChangesWithRecords(draft.days, homework, submissions).length) {
+      return setIsWarning(true);
+    }
+    commit();
+  }
+
+  const lockedDays = draft ? draft.days.flatMap((d, i) => (d.kind === "race" ? [i] : [])) : [];
+
+  return (
+    <>
+      {isNew && (
+        <Segment
+          label="등록 방법"
+          options={MODES}
+          value={mode}
+          onChange={(value) => {
+            setMode(value);
+            setPasteError("");
+            if (value === "manual" && !draft) startManual();
+            if (value === "paste") setDraft(null);
+          }}
+        />
+      )}
+
+      {isNew && mode === "paste" && !draft && (
+        <div className="flex flex-col gap-1.5">
+          <Textarea
+            label="숙제표에서 월~일 칸을 복사해 붙여넣으세요"
+            rows={4}
+            value={pasteText}
+            onChange={(e) => {
+              setPasteText(e.target.value);
+              setPasteError("");
+            }}
+          />
+          <Button full variant="soft" onClick={splitPaste}>
+            요일별로 나누기
+          </Button>
+          {pasteError && <ErrorText>{pasteError}</ErrorText>}
+        </div>
+      )}
+
+      {draft && (
+        <div className="flex flex-col gap-2">
+          {draft.days.map((day, i) => (
+            <DayEditor
+              key={day.id ?? `new-${i}`}
+              dayIndex={i}
+              dayNumber={dayOfMonth(dateOf(week, i))}
+              title={day.title}
+              description={day.description}
+              kind={day.kind}
+              isOpen={open === i}
+              onToggle={() => setOpen(open === i ? null : i)}
+              onChange={(changes) =>
+                update({
+                  ...draft,
+                  days: draft.days.map((d, j) => (j === i ? { ...d, ...changes } : d)),
+                })
+              }
+              onMove={(to) => {
+                update({ ...draft, days: moveDay(draft.days, i, to) });
+                setOpen(to);
+              }}
+              lockedDays={lockedDays}
+            />
+          ))}
+
+          <div className="mt-1">
+            <Textarea
+              label="훈련 목적 (선택)"
+              rows={4}
+              value={draft.goal}
+              onChange={(e) => update({ ...draft, goal: e.target.value })}
+            />
+          </div>
+          {error && <ErrorText>{error}</ErrorText>}
+          <Button full onClick={save}>
+            {week}주차 숙제 {isNew ? "등록" : "저장"}
+          </Button>
+          {isNew && mode === "paste" && (
+            <Button
+              full
+              variant="text"
+              onClick={() => {
+                setDraft(null);
+                setError("");
+              }}
+            >
+              다시 붙여넣기
+            </Button>
+          )}
+        </div>
+      )}
+
+      {isWarning && (
+        <ConfirmSheet
+          title="이미 인증한 멤버가 있어요"
+          body="종류를 바꿔도 인증한 멤버는 완료로 남아요."
+          confirmLabel="저장"
+          onClose={() => setIsWarning(false)}
+          onConfirm={() => {
+            setIsWarning(false);
+            commit();
+          }}
+        />
+      )}
+    </>
+  );
+}
