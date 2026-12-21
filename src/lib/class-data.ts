@@ -37,9 +37,12 @@ export function toSettings(row: Tables<"app_settings">): ClassSettings {
 /**
  * 멤버는 색 순서(1~6)가 자리이고, 코치와 스탭은 그 뒤에 가입 순으로 선다.
  * 빠진 멤버(left)는 DB 규칙(RLS)이 읽기에서 빼지만, 혹시 섞여 와도 여기서 한 번 더 뺀다.
+ * 아직 색을 고르지 않은 멤버도 뺀다 (현황표와 달력에 자리가 없다. 색을 고르면 들어온다).
  */
 export function toUsers(rows: readonly Tables<"profiles">[]): User[] {
-  const active = rows.filter((r) => r.status === "active");
+  const active = rows.filter(
+    (r) => r.status === "active" && (r.role !== "member" || r.color !== null),
+  );
   const others = active
     .filter((r) => r.role !== "member")
     .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
@@ -159,4 +162,22 @@ export function weekDays(
       description: h.description,
       kind: h.kind,
     }));
+}
+
+/** 색 고르기 화면: 멤버 색 6개와, 다른 활동 중인 멤버가 이미 가진 색인지 */
+export function colorChoices(
+  rows: readonly Pick<Tables<"profiles">, "id" | "role" | "color" | "status">[],
+  viewerId: string,
+): { color: MemberColor; taken: boolean }[] {
+  const taken = new Set(
+    rows
+      .filter((r) => r.id !== viewerId && r.role === "member" && r.status === "active")
+      .map((r) => r.color),
+  );
+  return ([1, 2, 3, 4, 5, 6] as const).map((color) => ({ color, taken: taken.has(color) }));
+}
+
+/** 색을 아직 고르지 않은 멤버는 색 고르기 화면으로 보낸다. */
+export function needsColor(row: Pick<Tables<"profiles">, "role" | "color">): boolean {
+  return row.role === "member" && row.color === null;
 }

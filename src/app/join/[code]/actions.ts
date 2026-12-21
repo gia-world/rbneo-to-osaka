@@ -10,7 +10,11 @@ export async function joinClass(code: string, name: string): Promise<string> {
   const trimmed = name.trim();
   if (!isValidName(trimmed)) return NAME_RULE;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("join_class", { p_code: code, p_name: trimmed });
+  const { data: role, error } = await supabase.rpc("join_class", {
+    p_code: code,
+    p_name: trimmed,
+  });
   if (error) return errorMessage(error);
-  redirect("/week");
+  // 멤버는 색을 고른 뒤 위클리로 간다.
+  redirect(role === "member" ? "/join/color" : "/week");
 }
