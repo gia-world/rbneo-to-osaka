@@ -35,3 +35,25 @@ export function resolveViewer(
 
   return { viewer, today, query: query ? `?${query}` : "" };
 }
+
+/** 확인용 설정을 이어 붙인 주소. extra 값이 null이면 뺀다. */
+export function linkTo(
+  path: string,
+  query: string,
+  extra: Record<string, string | number | null> = {},
+): string {
+  const params = new URLSearchParams(query);
+  for (const [key, value] of Object.entries(extra)) {
+    if (value === null) params.delete(key);
+    else params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text ? `${path}?${text}` : path;
+}
+
+/** 주소의 숫자 값 (?week=3). 없거나 숫자가 아니면 null. */
+export function numberParam(value: string | string[] | undefined): number | null {
+  const text = Array.isArray(value) ? value[0] : value;
+  const number = Number(text);
+  return text && Number.isInteger(number) ? number : null;
+}

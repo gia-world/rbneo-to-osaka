@@ -1,26 +1,47 @@
-import { addDays, dayName, dayOfMonth, mondayOf } from "./dates.ts";
+import { dayName, dayOfMonth } from "./dates.ts";
 import { isSaturdayTraining, shortTitle } from "./homework.ts";
 import type { Homework, Submission } from "./types.ts";
+import { TOTAL_WEEKS, dateOf, weekOf } from "./weeks.ts";
 
 /** "어떤 숙제인가요?"에서 숙제가 아닌 기록을 고르는 값 */
 export const NOT_HOMEWORK = "none";
 
 export type RecordDay = { date: string; dayName: string; dayNumber: number; isFuture: boolean };
 
-/** "언제 뛰었나요?": 오늘이 있는 주의 월~일. */
-export function recordDays(today: string): RecordDay[] {
-  const monday = mondayOf(today);
+/** "언제 뛰었나요?"에 보여줄 주차의 월~일. 아직 오지 않은 날은 누를 수 없다. */
+export function recordDays(week: number, today: string): RecordDay[] {
   return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i);
+    const date = dateOf(week, i);
     return { date, dayName: dayName(date), dayNumber: dayOfMonth(date), isFuture: date > today };
   });
 }
 
+/** 날짜를 고를 수 있는 주차: 1주차부터 오늘이 있는 주까지. */
+export function recordWeekLimits(today: string): { first: number; last: number } {
+  return { first: 1, last: weekOf(today) };
+}
+
+export type HomeworkGroup = {
+  week: number;
+  /** 아직 인증하지 않은 숙제 */
+  items: Homework[];
+  /** 그 주 숙제가 등록되어 있는지 */
+  registered: boolean;
+};
+
+export type HomeworkChoices = {
+  /** 뛴 날짜가 속한 주. 그날 숙제가 맨 위, 아직 날짜가 안 된 숙제는 아래. */
+  thisWeek: Homework[];
+  /** "목록에 없나요?"를 누르면 보이는 앞뒤 주. 1주차 앞, 12주차 뒤는 없다. */
+  lastWeek: HomeworkGroup | null;
+  nextWeek: HomeworkGroup | null;
+};
+
 /**
- * 아직 인증하지 않은 숙제. 뛴 날짜가 있는 주와 인정 기간 안의 지난주 숙제만 넣는다.
- * 그날 숙제가 맨 위, 아직 날짜가 안 된 숙제는 맨 아래.
+ * 고를 수 있는 숙제. 뛴 날짜가 속한 주와 앞뒤 한 주까지 인정한다 (올린 날은 상관없다).
+ * 휴식과 이미 인증한 숙제는 빼고, 대회는 그날 뛴 기록만 연결할 수 있다.
  */
-export function remainingHomework({
+export function homeworkChoices({
   userId,
   runDate,
   today,
@@ -35,29 +56,34 @@ export function remainingHomework({
   submissions: readonly Submission[];
   /** 수정 중인 기록이 연결한 숙제는 남은 숙제로 본다. */
   editingId?: string | null;
-}): Homework[] {
-  const from = addDays(mondayOf(runDate), -7);
-  const to = addDays(mondayOf(runDate), 6);
+}): HomeworkChoices {
   const done = new Set(
     submissions
       .filter((s) => s.userId === userId && s.homeworkId && s.id !== editingId)
       .map((s) => s.homeworkId),
   );
+  const open = (hw: Homework) =>
+    hw.kind !== "rest" && !done.has(hw.id) && (hw.kind !== "race" || hw.date === runDate);
+  const byDate = (a: Homework, b: Homework) => a.date.localeCompare(b.date);
+  const runWeek = weekOf(runDate);
+
+  const group = (week: number): HomeworkGroup | null => {
+    if (week < 1 || week > TOTAL_WEEKS) return null;
+    const all = homework.filter((h) => h.week === week);
+    return { week, items: all.filter(open).sort(byDate), registered: all.length > 0 };
+  };
+
   const rank = (hw: Homework) => (hw.date === runDate ? 0 : hw.date > today ? 2 : 1);
-  return homework
-    .filter((hw) => hw.kind !== "rest" && hw.date >= from && hw.date <= to && !done.has(hw.id))
-    .sort((a, b) => rank(a) - rank(b) || a.date.localeCompare(b.date));
+  const thisWeek = homework
+    .filter((h) => h.week === runWeek && open(h))
+    .sort((a, b) => rank(a) - rank(b) || byDate(a, b));
+
+  return { thisWeek, lastWeek: group(runWeek - 1), nextWeek: group(runWeek + 1) };
 }
 
-/** 그날 숙제가 남아 있으면 그 숙제, 아니면 "숙제 아님". */
-export function defaultHomeworkId(remaining: readonly Homework[], runDate: string): string {
-  return remaining.find((hw) => hw.date === runDate)?.id ?? NOT_HOMEWORK;
-}
-
-/** "화요일", 뛴 날짜보다 앞 주면 "지난주 화요일"처럼. */
-function dayLabel(homework: Homework, runDate: string): string {
-  const lastWeek = mondayOf(homework.date) < mondayOf(runDate) ? "지난주 " : "";
-  return `${lastWeek}${dayName(homework.date)}`;
+/** 고른 적이 없을 때: 그날 숙제가 남아 있으면 그 숙제, 아니면 "숙제 아님". */
+export function defaultHomeworkId(thisWeek: readonly Homework[], runDate: string): string {
+  return thisWeek.find((hw) => hw.date === runDate)?.id ?? NOT_HOMEWORK;
 }
 
 export function homeworkOption(
@@ -66,21 +92,31 @@ export function homeworkOption(
 ): { value: string; label: string; note?: string } {
   const title = homework.kind === "optional" ? shortTitle(homework.title) : homework.title;
   const note =
-    homework.kind === "optional"
-      ? "선택 숙제"
-      : isSaturdayTraining(homework)
-        ? "토요 훈련"
-        : homework.date === runDate
-          ? "이날 숙제"
-          : undefined;
-  return { value: homework.id, label: `${dayLabel(homework, runDate)} · ${title}`, note };
+    homework.kind === "race"
+      ? "대회"
+      : homework.kind === "optional"
+        ? "선택 숙제"
+        : isSaturdayTraining(homework)
+          ? "토요 훈련"
+          : homework.date === runDate
+            ? "이날 숙제"
+            : undefined;
+  return { value: homework.id, label: `${dayName(homework.date)} · ${title}`, note };
+}
+
+/** "화요일", 다른 주면 "지난주 화요일", "다음 주 화요일". */
+function homeworkDay(homework: Homework, runDate: string): string {
+  const diff = homework.week - weekOf(runDate);
+  const prefix = diff < 0 ? "지난주 " : diff > 0 ? "다음 주 " : "";
+  return `${prefix}${dayName(homework.date)}요일`;
 }
 
 /** 다른 날 숙제를 고르면 대체로 표시된다는 안내. */
-export function swapMessage(homework: Homework, runDate: string): string | null {
+export function swapMessage(homework: Homework, runDate: string, today: string): string | null {
   if (homework.date === runDate) return null;
   const what = isSaturdayTraining(homework) ? "훈련을" : "숙제를";
-  return `${dayLabel(homework, runDate)}요일 ${what} ${dayName(runDate)}요일에 대체한 것으로 표시돼요.`;
+  const when = runDate === today ? "오늘" : `${dayName(runDate)}요일에`;
+  return `${homeworkDay(homework, runDate)} ${what} ${when} 한 것으로 표시돼요.`;
 }
 
 export function rpeWord(rpe: number | null): string {
@@ -136,9 +172,34 @@ export function checkRecord({
   return { result: "ok" };
 }
 
-/** 올린 뒤 위클리에 잠깐 보이는 안내. */
-export function recordToast(homework: Homework | null, status: Submission["status"]): string {
+/** 올리거나 고친 뒤 잠깐 보이는 안내. */
+export function recordToast(
+  homework: Homework | null,
+  status: Submission["status"],
+  editing = false,
+): string {
+  if (editing) return "기록을 수정했어요";
   if (status === "rest") return "이번엔 쉬어가요. 달성률에서는 빠져요";
   if (!homework) return "숙제 외 러닝을 기록했어요";
+  if (homework.kind === "race") return "대회 기록을 올렸어요";
   return `${isSaturdayTraining(homework) ? "훈련" : "숙제"} 완료! 칸을 채웠어요`;
+}
+
+export type RecordDraft = {
+  runDate: string;
+  homeworkId: string;
+  recordPhoto: string | null;
+  heartPhoto: string | null;
+  rpe: number | null;
+  distance: string;
+  memo: string;
+};
+
+/** 처음 상태와 달라졌으면 쓰던 내용이 있는 것으로 본다. */
+export function isDraftChanged(draft: RecordDraft, initial: RecordDraft): boolean {
+  return (Object.keys(initial) as (keyof RecordDraft)[]).some((key) =>
+    key === "memo" || key === "distance"
+      ? draft[key].trim() !== initial[key].trim()
+      : draft[key] !== initial[key],
+  );
 }

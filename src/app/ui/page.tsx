@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { BottomSheet } from "@/components/BottomSheet";
 import { Button, ButtonLink, LinkButton, TextLink } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { Comment } from "@/components/Comment";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { DayCard } from "@/components/DayCard";
 import { Input, Textarea } from "@/components/Field";
 import { KindBadge } from "@/components/KindBadge";
@@ -19,7 +19,8 @@ import { Segment } from "@/components/Segment";
 import { Stat } from "@/components/Stat";
 import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
-import { DAY_NAMES } from "@/lib/weeks";
+import { WeekStepper } from "@/components/WeekStepper";
+import { DAY_NAMES, weekRange } from "@/lib/weeks";
 import {
   DOT_STATUS_LABEL,
   type DotStatus,
@@ -60,6 +61,15 @@ const HOMEWORK = [
   { value: "none", label: "숙제 아님" },
 ] as const;
 
+const MORE_HOMEWORK = [
+  {
+    title: "지난주",
+    options: [{ value: "lastThu", label: "목 · Zone 2 12km" }],
+    emptyText: "지난주에 남은 숙제가 없어요.",
+  },
+  { title: "다음 주", options: [], emptyText: "다음 주 숙제가 아직 없어요." },
+] as const;
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2 border-b border-hair pb-5">
@@ -76,7 +86,8 @@ export default function UiPage() {
   const [day, setDay] = useState(5);
   const [rpe, setRpe] = useState(7);
   const [kind, setKind] = useState<HomeworkKind>("required");
-  const [homework, setHomework] = useState<(typeof HOMEWORK)[number]["value"]>("sat");
+  const [homework, setHomework] = useState<string>("sat");
+  const [stepWeek, setStepWeek] = useState(2);
   const [preview, setPreview] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -163,10 +174,28 @@ export default function UiPage() {
         <Segment label="종류" options={KINDS} value={kind} onChange={setKind} />
       </Section>
 
+      <Section title="WeekStepper">
+        <div className="flex justify-end">
+          <WeekStepper
+            label={weekRange(stepWeek)}
+            canPrev={stepWeek > 1}
+            canNext={stepWeek < 3}
+            onPrev={() => setStepWeek(stepWeek - 1)}
+            onNext={() => setStepWeek(stepWeek + 1)}
+          />
+        </div>
+      </Section>
+
       <Section title="Chip">
         <div className="grid grid-cols-7 gap-1">
           {DAY_NAMES.map((name, i) => (
-            <Chip key={name} selected={day === i} caption={name} onClick={() => setDay(i)}>
+            <Chip
+              key={name}
+              selected={day === i}
+              caption={name}
+              disabled={i === 6}
+              onClick={() => setDay(i)}
+            >
               {7 + i}
             </Chip>
           ))}
@@ -196,6 +225,7 @@ export default function UiPage() {
           options={HOMEWORK}
           value={homework}
           onChange={setHomework}
+          more={{ label: "목록에 없나요?", sections: MORE_HOMEWORK }}
         />
       </Section>
 
@@ -277,6 +307,13 @@ export default function UiPage() {
           tone="today"
         />
         <DayCard dayName="일" dayNumber={13} title="휴식" tone="rest" />
+        <DayCard
+          dayName="일"
+          dayNumber={28}
+          title="오사카 마라톤"
+          badge={<KindBadge kind="race" />}
+          sub="42.195km · 오사카"
+        />
       </Section>
 
       <Section title="StatusDot">
@@ -333,21 +370,14 @@ export default function UiPage() {
       </Section>
 
       {isDeleting && (
-        <BottomSheet
+        <ConfirmSheet
           title="이 기록을 삭제할까요?"
-          showClose={false}
+          body="사진, 메모, 코멘트가 함께 사라지고 되돌릴 수 없어요."
+          confirmLabel="삭제"
+          danger
           onClose={() => setIsDeleting(false)}
-        >
-          <p className="mb-5 text-sub">사진, 메모, 코멘트가 함께 사라지고 되돌릴 수 없어요.</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="soft" onClick={() => setIsDeleting(false)}>
-              닫기
-            </Button>
-            <Button variant="danger" onClick={() => setIsDeleting(false)}>
-              삭제
-            </Button>
-          </div>
-        </BottomSheet>
+          onConfirm={() => setIsDeleting(false)}
+        />
       )}
       <Toast message={toast} />
     </PageShell>

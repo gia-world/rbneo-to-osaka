@@ -46,8 +46,8 @@ export function isCompleted(state: HomeworkState): boolean {
 export type Achievement = { done: number; due: number };
 
 /**
- * 완료한 필수 숙제 ÷ 오늘까지의 필수 숙제.
- * 선택·휴식 숙제와 쉬어간 숙제는 빼고, 오늘 이후 숙제는 미리 했을 때만 넣는다.
+ * 완료한 필수 숙제 ÷ 오늘까지의 필수 숙제. 오늘 숙제는 아직 안 했어도 넣는다.
+ * 선택·휴식 숙제, 대회, 쉬어간 숙제는 빼고, 미리 한 숙제는 그 숙제 날짜가 됐을 때부터 넣는다.
  */
 export function achievement(
   userId: string,
@@ -58,14 +58,11 @@ export function achievement(
   let done = 0;
   let due = 0;
   for (const hw of homework) {
-    if (hw.kind !== "required") continue;
+    if (hw.kind !== "required" || hw.date > today) continue;
     const { state } = homeworkState(hw, userId, submissions, today);
-    if (isCompleted(state)) {
-      done++;
-      due++;
-    } else if (state === "missed") {
-      due++;
-    }
+    if (state === "rest") continue;
+    due++;
+    if (isCompleted(state)) done++;
   }
   return { done, due };
 }
@@ -95,13 +92,13 @@ export function members(users: readonly User[]): User[] {
   return users.filter((u) => u.role === "member").sort((a, b) => a.order - b.order);
 }
 
-/** 코치 코멘트가 없는 기록. 멤버나 스탭 코멘트만 있어도 대기이고, 쉬어감은 뺀다. */
+/** 코치 코멘트가 없는 숙제 기록. 멤버나 스탭 코멘트만 있어도 대기이고, 쉬어감과 개인 러닝은 뺀다. */
 export function isAwaitingCoach(
   submission: Submission,
   comments: readonly Comment[],
   users: readonly User[],
 ): boolean {
-  if (submission.status === "rest") return false;
+  if (submission.status === "rest" || submission.homeworkId === null) return false;
   const coachIds = new Set(users.filter((u) => u.role === "coach").map((u) => u.id));
   return !comments.some((c) => c.submissionId === submission.id && coachIds.has(c.authorId));
 }

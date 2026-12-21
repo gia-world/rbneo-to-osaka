@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { cx } from "@/lib/cx";
+import { AppLink } from "./LeaveGuard";
 import type { Role } from "@/lib/types";
 import { Icon, type IconName } from "./Icon";
 
@@ -40,7 +40,7 @@ export function BottomNav({
           const tab = TABS[key];
           const isActive = key === active;
           return (
-            <Link
+            <AppLink
               key={key}
               href={tab.href + query}
               aria-current={isActive ? "page" : undefined}
@@ -51,7 +51,7 @@ export function BottomNav({
             >
               <Icon name={tab.icon} />
               {tab.label}
-            </Link>
+            </AppLink>
           );
         })}
       </div>

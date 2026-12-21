@@ -5,6 +5,7 @@ const KIND: Record<HomeworkKind, string> = {
   required: "border-soft bg-soft text-ink",
   optional: "border-line text-sub",
   rest: "border-hair bg-hair text-sub",
+  race: "border-ink bg-white text-ink",
 };
 
 /** 읽기 전용. 종류를 바꿀 때는 Segment를 쓴다. */

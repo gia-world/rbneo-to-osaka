@@ -27,30 +27,50 @@ test("날짜가 지난 필수 숙제만 놓친 것으로 본다", () => {
   assert.equal(homeworkState(hw("w1d2"), "u1", SAMPLE_SUBMISSIONS, TODAY).state, "pending");
 });
 
-test("달성률은 오늘까지의 필수 숙제로 계산한다", () => {
-  // 지혜: 화(대체), 목, 금 완료. 토요일은 오늘이라 아직 넣지 않는다.
-  assert.deepEqual(achievement("u1", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 3, due: 3 });
+test("달성률은 오늘 숙제까지 넣어서 계산한다", () => {
+  // 지혜: 화(대체), 목, 금 완료. 토요일은 오늘이라 아직 안 했어도 넣는다.
+  assert.deepEqual(achievement("u1", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 3, due: 4 });
   // 멤버 3: 금요일을 놓쳤다. 선택 숙제(수)와 개인 러닝은 넣지 않는다.
-  assert.deepEqual(achievement("u3", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 2, due: 3 });
+  assert.deepEqual(achievement("u3", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 2, due: 4 });
   // 멤버 5: 쉬어간 금요일은 뺀다.
-  assert.deepEqual(achievement("u5", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 2, due: 2 });
-  // 미리 한 숙제는 넣는다.
+  assert.deepEqual(achievement("u5", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 2, due: 3 });
   assert.deepEqual(achievement("u2", week1, SAMPLE_SUBMISSIONS, TODAY), { done: 4, due: 4 });
+});
+
+test("미리 한 다음 주 숙제는 그 숙제 날짜가 됐을 때부터 넣는다", () => {
+  const early: Submission = {
+    ...SAMPLE_SUBMISSIONS[0],
+    id: "early",
+    userId: "u9",
+    homeworkId: "w2d1",
+    runDate: "2026-12-12",
+  };
+  const week2 = SAMPLE_HOMEWORK.filter((h) => h.week === 2);
+  assert.deepEqual(achievement("u9", week2, [early], "2026-12-12"), { done: 0, due: 0 });
+  assert.deepEqual(achievement("u9", week2, [early], "2026-12-15"), { done: 1, due: 1 });
+});
+
+test("대회는 달성률에서 뺀다", () => {
+  const week12 = SAMPLE_HOMEWORK.filter((h) => h.week === 12);
+  // 화, 목, 토 필수 3개. 대회(일)는 넣지 않는다.
+  assert.deepEqual(achievement("u1", week12, [], "2027-02-28"), { done: 0, due: 3 });
 });
 
 test("팀 달성률은 멤버만 합친다", () => {
   const team = teamAchievement(SAMPLE_USERS, week1, SAMPLE_SUBMISSIONS, TODAY);
-  assert.deepEqual(team, { done: 19, due: 20 });
-  assert.equal(percent(team), 95);
+  assert.deepEqual(team, { done: 19, due: 23 });
+  assert.equal(percent(team), 83);
   assert.equal(percent({ done: 0, due: 0 }), null);
 });
 
-test("코치 코멘트가 없으면 코멘트 대기, 쉬어감은 뺀다", () => {
+test("코치 코멘트가 없는 숙제 기록만 코멘트 대기, 쉬어감과 개인 러닝은 뺀다", () => {
   const byId = (id: string) => SAMPLE_SUBMISSIONS.find((s) => s.id === id)!;
   assert.equal(isAwaitingCoach(byId("s1"), SAMPLE_COMMENTS, SAMPLE_USERS), false);
   assert.equal(isAwaitingCoach(byId("s4"), SAMPLE_COMMENTS, SAMPLE_USERS), true);
   const rest = SAMPLE_SUBMISSIONS.find((s) => s.status === "rest")!;
   assert.equal(isAwaitingCoach(rest, SAMPLE_COMMENTS, SAMPLE_USERS), false);
+  const personal = SAMPLE_SUBMISSIONS.find((s) => s.homeworkId === null)!;
+  assert.equal(isAwaitingCoach(personal, SAMPLE_COMMENTS, SAMPLE_USERS), false);
   // 스탭 코멘트만 있으면 대기로 남는다.
   const staffOnly = [{ id: "x", submissionId: "s4", authorId: "staff1", body: "", createdAt: "" }];
   assert.equal(isAwaitingCoach(byId("s4"), staffOnly, SAMPLE_USERS), true);

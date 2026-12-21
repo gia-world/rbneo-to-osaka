@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { AppLink } from "./LeaveGuard";
 
 type Tone = "plain" | "today" | "rest" | "soft";
 
@@ -26,9 +26,9 @@ export function Card({
   const classes = cx("block rounded-card p-3", TONE[tone], className);
   if (href) {
     return (
-      <Link href={href} className={classes}>
+      <AppLink href={href} className={classes}>
         {children}
-      </Link>
+      </AppLink>
     );
   }
   return <div className={classes}>{children}</div>;

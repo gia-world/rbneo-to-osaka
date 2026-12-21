@@ -37,7 +37,7 @@ export function WeekPicker({
           type="button"
           aria-haspopup="dialog"
           onClick={() => setIsOpen(true)}
-          className="num flex min-h-10 items-center gap-0.5 text-[2.25rem]"
+          className="num flex min-h-11 items-center gap-0.5 text-[2.25rem]"
         >
           {weekName(week)}
           <Icon name="down" size={22} />

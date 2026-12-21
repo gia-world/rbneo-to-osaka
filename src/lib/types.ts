@@ -1,12 +1,13 @@
 export type Role = "member" | "coach" | "staff";
 
-/** 숙제 종류. 달성률은 required만 계산한다. */
-export type HomeworkKind = "required" | "optional" | "rest";
+/** 숙제 종류. 달성률은 required만 계산한다. race는 12주차 일요일 오사카 마라톤. */
+export type HomeworkKind = "required" | "optional" | "rest" | "race";
 
 export const HOMEWORK_KIND_LABEL: Record<HomeworkKind, string> = {
   required: "필수",
   optional: "선택",
   rest: "휴식",
+  race: "대회",
 };
 
 /** 달력과 현황표에서 한 사람의 하루를 나타내는 상태. */

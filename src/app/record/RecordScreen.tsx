@@ -4,25 +4,33 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, LinkButton } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { Input, Textarea } from "@/components/Field";
+import { useLeaveGuard } from "@/components/LeaveGuard";
 import { ErrorText, Notice } from "@/components/Message";
-import { OptionList } from "@/components/OptionList";
+import { OptionList, type OptionSection } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { RpePicker } from "@/components/RpePicker";
+import { WeekStepper } from "@/components/WeekStepper";
 import {
   NOT_HOMEWORK,
   checkRecord,
   defaultHomeworkId,
+  homeworkChoices,
   homeworkOption,
+  isDraftChanged,
   parseDistance,
   recordDays,
   recordToast,
-  remainingHomework,
+  recordWeekLimits,
   swapMessage,
+  type RecordDraft,
 } from "@/lib/record";
 import { useSampleStore } from "@/lib/sample-store";
-import type { Photo, Submission, User } from "@/lib/types";
+import type { Homework, Photo, Submission, User } from "@/lib/types";
+import { linkTo } from "@/lib/viewer";
+import { weekOf, weekRange } from "@/lib/weeks";
 
 export function RecordScreen({
   viewer,
@@ -54,35 +62,75 @@ function RecordForm({ viewer, today, query }: { viewer: User; today: string; que
   const router = useRouter();
   const { homework, submissions, saveSubmission, setFlash } = useSampleStore();
   const heartInput = useRef<HTMLInputElement>(null);
+  const limits = recordWeekLimits(today);
 
-  const [runDate, setRunDate] = useState(today);
+  const [initial] = useState<RecordDraft>(() => ({
+    runDate: today,
+    homeworkId: defaultHomeworkId(
+      homeworkChoices({ userId: viewer.id, runDate: today, today, homework, submissions }).thisWeek,
+      today,
+    ),
+    recordPhoto: null,
+    heartPhoto: null,
+    rpe: null,
+    distance: "",
+    memo: "",
+  }));
+  const [viewWeek, setViewWeek] = useState(() => weekOf(initial.runDate));
+  const [runDate, setRunDate] = useState(initial.runDate);
   /** 직접 고르기 전에는 undefined: 그날 숙제를 자동으로 고른다. */
   const [pickedId, setPickedId] = useState<string>();
-  const [recordPhoto, setRecordPhoto] = useState<string | null>(null);
-  const [heartPhoto, setHeartPhoto] = useState<string | null>(null);
-  const [rpe, setRpe] = useState<number | null>(null);
-  const [distance, setDistance] = useState("");
-  const [memo, setMemo] = useState("");
+  const [recordPhoto, setRecordPhoto] = useState(initial.recordPhoto);
+  const [heartPhoto, setHeartPhoto] = useState(initial.heartPhoto);
+  const [rpe, setRpe] = useState(initial.rpe);
+  const [distance, setDistance] = useState(initial.distance);
+  const [memo, setMemo] = useState(initial.memo);
   const [error, setError] = useState("");
   const [nudged, setNudged] = useState(false);
+  const [isConfirmingRest, setIsConfirmingRest] = useState(false);
 
-  const remaining = remainingHomework({
-    userId: viewer.id,
-    runDate,
-    today,
-    homework,
-    submissions,
-  });
-  const isPickedValid = pickedId === NOT_HOMEWORK || remaining.some((hw) => hw.id === pickedId);
-  const selectedId =
-    pickedId !== undefined && isPickedValid ? pickedId : defaultHomeworkId(remaining, runDate);
-  const selected = remaining.find((hw) => hw.id === selectedId) ?? null;
-  const options = [
-    ...remaining.map((hw) => homeworkOption(hw, runDate)),
-    { value: NOT_HOMEWORK, label: "숙제 아님" },
+  const choices = homeworkChoices({ userId: viewer.id, runDate, today, homework, submissions });
+  const all: Homework[] = [
+    ...choices.thisWeek,
+    ...(choices.lastWeek?.items ?? []),
+    ...(choices.nextWeek?.items ?? []),
   ];
-  const swap = selected && swapMessage(selected, runDate);
+  const selectedId =
+    pickedId === NOT_HOMEWORK || all.some((hw) => hw.id === pickedId)
+      ? pickedId!
+      : defaultHomeworkId(choices.thisWeek, runDate);
+  const selected = all.find((hw) => hw.id === selectedId) ?? null;
+  const swap = selected && swapMessage(selected, runDate, today);
   const showNudge = nudged && !heartPhoto;
+
+  const draft: RecordDraft = {
+    runDate,
+    homeworkId: selectedId,
+    recordPhoto,
+    heartPhoto,
+    rpe,
+    distance,
+    memo,
+  };
+  useLeaveGuard(isDraftChanged(draft, initial));
+
+  const sections: OptionSection<string>[] = [];
+  if (choices.lastWeek) {
+    sections.push({
+      title: "지난주",
+      options: choices.lastWeek.items.map((hw) => homeworkOption(hw, runDate)),
+      emptyText: "지난주에 남은 숙제가 없어요.",
+    });
+  }
+  if (choices.nextWeek) {
+    sections.push({
+      title: "다음 주",
+      options: choices.nextWeek.items.map((hw) => homeworkOption(hw, runDate)),
+      emptyText: choices.nextWeek.registered
+        ? "다음 주에 남은 숙제가 없어요."
+        : "다음 주 숙제가 아직 없어요.",
+    });
+  }
 
   function pickPhoto(file: File, previous: string | null, set: (url: string) => void) {
     if (previous) URL.revokeObjectURL(previous);
@@ -105,7 +153,7 @@ function RecordForm({ viewer, today, query }: { viewer: User; today: string; que
       photos,
     });
     setFlash(recordToast(selected, status));
-    router.push(`/week${query}`);
+    router.push(linkTo("/week", query, { week: weekOf(selected?.date ?? runDate) }));
   }
 
   function submit() {
@@ -125,18 +173,34 @@ function RecordForm({ viewer, today, query }: { viewer: User; today: string; que
     save("done");
   }
 
+  function rest() {
+    if (recordPhoto || heartPhoto) setIsConfirmingRest(true);
+    else save("rest");
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <fieldset>
-        <legend className="field-label">언제 뛰었나요?</legend>
-        <div className="grid grid-cols-7 gap-1">
-          {recordDays(today).map((day) => (
+      <div role="group" aria-labelledby="run-date-label">
+        <div className="flex items-center justify-between">
+          <p id="run-date-label" className="font-bold">
+            언제 뛰었나요?
+          </p>
+          <WeekStepper
+            label={weekRange(viewWeek)}
+            canPrev={viewWeek > limits.first}
+            canNext={viewWeek < limits.last}
+            onPrev={() => setViewWeek(viewWeek - 1)}
+            onNext={() => setViewWeek(viewWeek + 1)}
+          />
+        </div>
+        <div className="mt-1 grid grid-cols-7 gap-1">
+          {recordDays(viewWeek, today).map((day) => (
             <Chip
               key={day.date}
               selected={day.date === runDate}
               caption={day.dayName}
+              disabled={day.isFuture}
               onClick={() => {
-                if (day.isFuture) return setError("아직 오지 않은 날은 고를 수 없어요.");
                 setRunDate(day.date);
                 setPickedId(undefined);
                 setError("");
@@ -146,25 +210,23 @@ function RecordForm({ viewer, today, query }: { viewer: User; today: string; que
             </Chip>
           ))}
         </div>
-      </fieldset>
+      </div>
 
       <div>
-        {remaining.length > 0 ? (
-          <OptionList
-            label="어떤 숙제인가요?"
-            options={options}
-            value={selectedId}
-            onChange={(value) => {
-              setPickedId(value);
-              setError("");
-            }}
-          />
-        ) : (
-          <>
-            <p className="field-label">어떤 숙제인가요?</p>
-            <p className="text-memo">남은 숙제가 없어요. 숙제 외 러닝으로 기록돼요.</p>
-          </>
-        )}
+        <OptionList
+          key={runDate}
+          label="어떤 숙제인가요?"
+          options={[
+            ...choices.thisWeek.map((hw) => homeworkOption(hw, runDate)),
+            { value: NOT_HOMEWORK, label: "숙제 아님" },
+          ]}
+          value={selectedId}
+          onChange={(value) => {
+            setPickedId(value);
+            setError("");
+          }}
+          more={{ label: "목록에 없나요?", sections }}
+        />
         {swap && <p className="mt-2 text-memo font-semibold text-accent">{swap}</p>}
       </div>
 
@@ -229,11 +291,21 @@ function RecordForm({ viewer, today, query }: { viewer: User; today: string; que
           {showNudge ? "심박 없이 올리기" : "올리기"}
         </Button>
         {selected && (
-          <Button full variant="text" onClick={() => save("rest")}>
+          <Button full variant="text" onClick={rest}>
             부상·컨디션으로 이번엔 쉬어갈게요
           </Button>
         )}
       </div>
+
+      {isConfirmingRest && (
+        <ConfirmSheet
+          title="쉬어감으로 올릴까요?"
+          body="고른 사진은 올라가지 않고 빠져요."
+          confirmLabel="쉬어갈게요"
+          onClose={() => setIsConfirmingRest(false)}
+          onConfirm={() => save("rest")}
+        />
+      )}
     </div>
   );
 }

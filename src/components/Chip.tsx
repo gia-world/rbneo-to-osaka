@@ -22,7 +22,7 @@ export function Chip({
       {...props}
       aria-pressed={selected}
       className={cx(
-        "min-h-12 rounded-control border-[1.5px] text-center leading-tight font-semibold",
+        "min-h-12 rounded-control border-[1.5px] text-center leading-tight font-semibold disabled:cursor-not-allowed disabled:text-line",
         selected ? "border-accent bg-accent text-white" : "border-hair bg-white text-ink",
         className,
       )}

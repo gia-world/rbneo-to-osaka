@@ -1,6 +1,6 @@
 /**
  * Supabase를 붙이기 전까지 쓰는 예시 데이터. 실제 멤버, 숙제, 기록이 아니다.
- * 1~3주차 숙제가 등록되어 있고, 기록은 1~2주차에만 있다.
+ * 1~3주차와 대회가 있는 12주차 숙제가 등록되어 있고, 기록은 1~2주차에만 있다.
  */
 import { dateOf } from "./weeks.ts";
 import type { Comment, Homework, HomeworkKind, Submission, User, Week } from "./types.ts";
@@ -59,6 +59,18 @@ const PLANS: Record<number, { goal: string; days: Plan[] }> = {
       ["조깅 6km", "6:10/km", "required"],
       ["남산 4회전 27.2km", "토요 훈련 · 저강도 중심", "required"],
       REST,
+    ],
+  },
+  12: {
+    goal: "대회 주간: 몸을 가볍게 유지하고 충분히 쉬어요.",
+    days: [
+      REST,
+      ["조깅 6km + 질주 4회", "6:10/km · 질주 100m", "required"],
+      REST,
+      ["조깅 5km", "6:20/km", "required"],
+      REST,
+      ["조깅 3km", "토요 훈련 · 아주 가볍게", "required"],
+      ["오사카 마라톤", "42.195km · 오사카", "race"],
     ],
   },
 };
@@ -191,8 +203,9 @@ export const SAMPLE_SUBMISSIONS: readonly Submission[] = SEEDS.map((seed, i) => 
     photos: seed.rest
       ? []
       : [
-          { kind: "record", url: null },
-          { kind: "heart", url: null },
+          { kind: "record", url: "/sample/record.svg" },
+          // 상세 심박은 몇 명만 올렸다.
+          ...(i % 3 === 0 ? [] : [{ kind: "heart" as const, url: "/sample/heart.svg" }]),
         ],
     createdAt: at(runDate),
   };

@@ -10,6 +10,7 @@ export function DayCard({
   dayName,
   dayNumber,
   title,
+  badge,
   aside,
   asideTone = "ink",
   sub,
@@ -20,6 +21,8 @@ export function DayCard({
   dayName: string;
   dayNumber: number;
   title: string;
+  /** 제목 옆 배지 (대회) */
+  badge?: ReactNode;
   aside?: ReactNode;
   asideTone?: "accent" | "ink";
   sub?: string;
@@ -35,7 +38,10 @@ export function DayCard({
       </span>
       <span className="block min-w-0">
         <span className="flex items-start justify-between gap-2">
-          <span className="text-title font-bold">{title}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="text-title font-bold">{title}</span>
+            {badge}
+          </span>
           {aside && (
             <span
               className={cx(

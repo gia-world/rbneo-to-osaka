@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { AppLink } from "./LeaveGuard";
 
 type Variant = "primary" | "soft" | "text" | "danger";
 
@@ -45,7 +45,7 @@ export function ButtonLink({
   children: ReactNode;
 }) {
   return (
-    <Link
+    <AppLink
       href={href}
       className={cx(
         "inline-flex min-h-12 items-center justify-center rounded-control px-6 text-center",
@@ -54,19 +54,19 @@ export function ButtonLink({
       )}
     >
       {children}
-    </Link>
+    </AppLink>
   );
 }
 
 /** LinkButton과 같은 모양으로 다른 화면으로 넘어가는 링크 (숙제 관리). */
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link
+    <AppLink
       href={href}
       className="inline-flex min-h-11 items-center px-1 text-small font-semibold text-accent"
     >
       {children}
-    </Link>
+    </AppLink>
   );
 }
 

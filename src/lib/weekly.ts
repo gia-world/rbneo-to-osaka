@@ -1,20 +1,30 @@
 import { dayName, dayOfMonth, mondayOf } from "./dates.ts";
 import {
-  achievement,
   homeworkState,
   isAwaitingCoach,
   isCompleted,
   members,
   percent,
   teamAchievement,
+  type HomeworkState,
 } from "./homework.ts";
-import type { Comment, DotStatus, Homework, MemberColor, Submission, User } from "./types.ts";
+import type {
+  Comment,
+  DotStatus,
+  Homework,
+  HomeworkKind,
+  MemberColor,
+  Submission,
+  User,
+} from "./types.ts";
 
 export type WeeklyData = {
   viewer: User;
   users: readonly User[];
-  /** 고른 주의 숙제 */
+  /** 모든 주차의 숙제 */
   homework: readonly Homework[];
+  /** 지금 보는 주차 */
+  week: number;
   submissions: readonly Submission[];
   comments: readonly Comment[];
   today: string;
@@ -30,6 +40,8 @@ export type DayCardView = {
   title: string;
   /** 설명 첫 줄과 "수정됨" */
   sub: string;
+  /** 대회 날에만 배지를 붙인다. */
+  badge: HomeworkKind | null;
   tone: "plain" | "today" | "rest";
   status: string;
   statusTone: "accent" | "ink";
@@ -37,14 +49,22 @@ export type DayCardView = {
   dots: MemberDot[] | null;
 };
 
+function weekHomework(data: WeeklyData): Homework[] {
+  return data.homework
+    .filter((h) => h.week === data.week)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function awaiting(data: WeeklyData): Submission[] {
+  return data.submissions.filter((s) => isAwaitingCoach(s, data.comments, data.users));
+}
+
 /** 위클리 카드에 붙는 상태 글자. 멤버는 내 상태, 코치는 코멘트 대기, 스탭은 완료 인원. */
 function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" | "statusTone"> {
-  const { viewer, users, submissions, comments, today } = data;
+  const { viewer, users, submissions, today } = data;
 
   if (viewer.role === "coach") {
-    const waiting = submissionsOfDay(hw, submissions).filter((s) =>
-      isAwaitingCoach(s, comments, users),
-    ).length;
+    const waiting = awaiting(data).filter((s) => s.homeworkId === hw.id).length;
     return { status: waiting ? `코멘트 대기 ${waiting}` : "", statusTone: "accent" };
   }
 
@@ -62,8 +82,13 @@ function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" 
       return { status: "완료", statusTone: "ink" };
     case "swapped": {
       const runDate = submission!.runDate;
-      const nextWeek = mondayOf(runDate) > mondayOf(hw.date) ? "다음 주 " : "";
-      return { status: `${nextWeek}${dayName(runDate)}요일에 완료`, statusTone: "ink" };
+      const prefix =
+        mondayOf(runDate) > mondayOf(hw.date)
+          ? "다음 주 "
+          : mondayOf(runDate) < mondayOf(hw.date)
+            ? "지난주 "
+            : "";
+      return { status: `${prefix}${dayName(runDate)}요일에 완료`, statusTone: "ink" };
     }
     case "rest":
       return { status: "쉬어감", statusTone: "ink" };
@@ -76,59 +101,46 @@ function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" 
   }
 }
 
-/** 그 숙제에 올라온 기록과, 그날 뛴 개인 러닝. */
-function submissionsOfDay(hw: Homework, submissions: readonly Submission[]): Submission[] {
-  return submissions.filter(
-    (s) => s.homeworkId === hw.id || (s.homeworkId === null && s.runDate === hw.date),
-  );
-}
-
-export function weeklyCards(data: WeeklyData): DayCardView[] {
-  const { users, submissions, today } = data;
-  return [...data.homework]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map((hw) => ({
-      homeworkId: hw.id,
-      date: hw.date,
-      dayName: dayName(hw.date),
-      dayNumber: dayOfMonth(hw.date),
-      title: hw.title,
-      sub: [hw.description.split("\n")[0], hw.edited ? "수정됨" : ""].filter(Boolean).join(" · "),
-      tone: hw.date === today ? "today" : hw.kind === "rest" ? "rest" : "plain",
-      ...cardStatus(hw, data),
-      dots:
-        hw.kind === "rest"
-          ? null
-          : members(users).map((m) => ({
-              userId: m.id,
-              name: m.name,
-              color: m.color!,
-              // 위클리에서는 놓친 숙제와 쉬어간 숙제도 아직 안 한 숙제처럼 빈자리로 둔다.
-              status: dotStatus(homeworkState(hw, m.id, submissions, today).state),
-            })),
-    }));
-}
-
-function dotStatus(state: ReturnType<typeof homeworkState>["state"]): DotStatus {
+function dotStatus(state: HomeworkState): DotStatus {
   if (state === "done") return "done";
   if (state === "swapped") return "swapped";
   return "empty";
 }
 
-/** 헤더 오른쪽 숫자. 멤버: 내 필수 숙제, 코치: 코멘트 대기, 스탭: 팀 달성률. */
+export function weeklyCards(data: WeeklyData): DayCardView[] {
+  const { users, submissions, today } = data;
+  return weekHomework(data).map((hw) => ({
+    homeworkId: hw.id,
+    date: hw.date,
+    dayName: dayName(hw.date),
+    dayNumber: dayOfMonth(hw.date),
+    title: hw.title,
+    sub: [hw.description.split("\n")[0], hw.edited ? "수정됨" : ""].filter(Boolean).join(" · "),
+    badge: hw.kind === "race" ? "race" : null,
+    tone: hw.date === today ? "today" : hw.kind === "rest" ? "rest" : "plain",
+    ...cardStatus(hw, data),
+    dots:
+      hw.kind === "rest"
+        ? null
+        : members(users).map((m) => ({
+            userId: m.id,
+            name: m.name,
+            color: m.color!,
+            // 위클리에서는 놓친 숙제와 쉬어간 숙제도 아직 안 한 숙제처럼 빈자리로 둔다.
+            status: dotStatus(homeworkState(hw, m.id, submissions, today).state),
+          })),
+  }));
+}
+
+/** 헤더 오른쪽 숫자. 멤버: 그 주 필수 숙제 중 완료, 코치: 모든 주차의 코멘트 대기, 스탭: 그 주 팀 달성률. */
 export function weeklySummary(data: WeeklyData): { value: string; label: string } {
-  const { viewer, users, homework, submissions, comments, today } = data;
+  const { viewer, users, submissions, today } = data;
 
   if (viewer.role === "coach") {
-    const ids = new Set(homework.map((h) => h.id));
-    const dates = new Set(homework.map((h) => h.date));
-    const waiting = submissions.filter(
-      (s) =>
-        (s.homeworkId === null ? dates.has(s.runDate) : ids.has(s.homeworkId)) &&
-        isAwaitingCoach(s, comments, users),
-    ).length;
-    return { value: String(waiting), label: "코멘트 대기" };
+    return { value: String(awaiting(data).length), label: "코멘트 대기" };
   }
+
+  const homework = weekHomework(data);
 
   if (viewer.role === "staff") {
     const rate = percent(teamAchievement(users, homework, submissions, today));
@@ -137,6 +149,20 @@ export function weeklySummary(data: WeeklyData): { value: string; label: string 
 
   const required = homework.filter((h) => h.kind === "required");
   if (!required.length) return { value: "–", label: "내 필수 숙제" };
-  const { done } = achievement(viewer.id, required, submissions, today);
+  const done = required.filter((h) =>
+    isCompleted(homeworkState(h, viewer.id, submissions, today).state),
+  ).length;
   return { value: `${done}/${required.length}`, label: "내 필수 숙제" };
+}
+
+/** 코치에게: 지금 보는 주차가 아닌 주의 코멘트 대기 수. */
+export function otherWeeksAwaiting(data: WeeklyData): { week: number; count: number }[] {
+  const weekOfHomework = new Map(data.homework.map((h) => [h.id, h.week]));
+  const counts = new Map<number, number>();
+  for (const s of awaiting(data)) {
+    const week = weekOfHomework.get(s.homeworkId!);
+    if (week === undefined || week === data.week) continue;
+    counts.set(week, (counts.get(week) ?? 0) + 1);
+  }
+  return [...counts].sort(([a], [b]) => a - b).map(([week, count]) => ({ week, count }));
 }
