@@ -90,14 +90,14 @@ test("대회 날은 배지를 붙인다", () => {
 });
 
 test("멤버 헤더: 그 주 필수 숙제 중 완료한 수 (미리 한 숙제도 센다)", () => {
-  assert.deepEqual(weeklySummary(data("member")), { value: "3/4", label: "내 필수 숙제" });
+  assert.deepEqual(weeklySummary(data("member")), { value: "3/4", label: "내 숙제" });
   const early = [
     ...SAMPLE_SUBMISSIONS,
     { ...SAMPLE_SUBMISSIONS[0], id: "x", homeworkId: "w3d1", runDate: "2026-12-21" },
   ];
   assert.deepEqual(weeklySummary({ ...data("member", 3, "2026-12-21"), submissions: early }), {
     value: "1/4",
-    label: "내 필수 숙제",
+    label: "내 숙제",
   });
 });
 
@@ -153,6 +153,6 @@ test("코치 카드에는 숙제 기록의 코멘트 대기 수, 스탭 카드�
 
 test("숙제가 없는 주", () => {
   assert.deepEqual(weeklyCards(data("member", 5)), []);
-  assert.deepEqual(weeklySummary(data("member", 5)), { value: "–", label: "내 필수 숙제" });
+  assert.deepEqual(weeklySummary(data("member", 5)), { value: "–", label: "내 숙제" });
   assert.deepEqual(weeklySummary(data("staff", 5)), { value: "–", label: "팀 달성률" });
 });

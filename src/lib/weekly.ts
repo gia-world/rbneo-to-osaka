@@ -149,7 +149,7 @@ export function memberLegend(
   return members(users).map((m) => ({ id: m.id, name: m.name, color: m.color! }));
 }
 
-/** 헤더 오른쪽 숫자. 멤버: 그 주 필수 숙제 중 완료, 코치: 모든 주차의 코멘트 대기, 스탭: 그 주 팀 달성률. */
+/** 헤더 오른쪽 숫자. 멤버: "내 숙제" (그 주 필수 숙제 중 완료), 코치: 모든 주차의 코멘트 대기, 스탭: 그 주 팀 달성률. */
 export function weeklySummary(data: WeeklyData): { value: string; label: string } {
   const { viewer, users, submissions, today } = data;
 
@@ -165,11 +165,11 @@ export function weeklySummary(data: WeeklyData): { value: string; label: string 
   }
 
   const required = homework.filter((h) => h.kind === "required");
-  if (!required.length) return { value: "–", label: "내 필수 숙제" };
+  if (!required.length) return { value: "–", label: "내 숙제" };
   const done = required.filter((h) =>
     isCompleted(homeworkState(h, viewer.id, submissions, today).state),
   ).length;
-  return { value: `${done}/${required.length}`, label: "내 필수 숙제" };
+  return { value: `${done}/${required.length}`, label: "내 숙제" };
 }
 
 /** 코치에게: 지금 보는 주차가 아닌 주의 코멘트 대기 수. */

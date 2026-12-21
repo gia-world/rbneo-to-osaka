@@ -1,6 +1,6 @@
 import { cx } from "@/lib/cx";
 
-/** 크게 보여주는 숫자 하나와 설명 (내 필수 숙제 3/4, 팀 달성률 95%). */
+/** 크게 보여주는 숫자 하나와 설명 (내 숙제 3/4, 팀 달성률 95%). */
 export function Stat({
   value,
   label,

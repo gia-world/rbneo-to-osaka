@@ -37,9 +37,21 @@ export async function createClient() {
  * dedupes those into one call per request.
  */
 export const getAuthUser = cache(async () => {
+  // 가입 화면처럼 카카오 프로필(user_metadata)이 필요한 곳에서만 쓴다.
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
+});
+
+/**
+ * 화면마다 부르는 로그인 확인. 로그인한 사람의 id만 준다.
+ * getClaims()는 서명 키가 비대칭이면 Auth 서버를 거치지 않고 JWT를 바로 검증한다
+ * (대칭 키면 getUser()처럼 Auth 서버에 묻는다). 화면 이동마다 왕복 한 번을 줄인다.
+ */
+export const getAuthUserId = cache(async (): Promise<string | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.sub ?? null;
 });

@@ -321,7 +321,7 @@ export function UiGallery() {
 
       <Section title="DayCard · Stat">
         <div className="flex justify-end">
-          <Stat value="3/4" label="내 필수 숙제" />
+          <Stat value="3/4" label="내 숙제" />
         </div>
         <DayCard
           dayName="화"
