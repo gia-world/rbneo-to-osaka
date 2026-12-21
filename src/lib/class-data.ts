@@ -89,7 +89,7 @@ export function toSubmissions(
     homeworkId: r.homework_id,
     runDate: r.run_date,
     distanceKm: r.distance_km === null ? null : Number(r.distance_km),
-    rpe: r.rpe,
+    rpe: r.rpe === null ? null : Number(r.rpe),
     memo: r.memo,
     photos: photos
       .filter((p) => p.submission_id === r.id)

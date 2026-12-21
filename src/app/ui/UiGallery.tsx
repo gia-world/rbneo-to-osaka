@@ -94,7 +94,7 @@ export function UiGallery() {
   const [role, setRole] = useState<Role>("member");
   const [week, setWeek] = useState(1);
   const [day, setDay] = useState(5);
-  const [rpe, setRpe] = useState(7);
+  const [rpe, setRpe] = useState<number | null>(7);
   const [color, setColor] = useState<MemberColor | null>(4);
   const [kind, setKind] = useState<HomeworkKind>("required");
   const [homework, setHomework] = useState<string>("sat");
@@ -228,6 +228,7 @@ export function UiGallery() {
 
       <Section title="RpePicker">
         <RpePicker value={rpe} onChange={setRpe} />
+        <RpePicker value={null} optional onChange={() => {}} />
       </Section>
 
       <Section title="ColorPicker">

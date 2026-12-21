@@ -12,6 +12,7 @@ import {
   recordDays,
   recordToast,
   RECORD_FIRST_DATE,
+  formatRpe,
   rpeWord,
   swapMessage,
   type RecordDraft,
@@ -144,10 +145,14 @@ test("처음과 달라졌으면 쓰던 내용이 있다", () => {
 });
 
 test("RPE 설명", () => {
-  assert.equal(rpeWord(null), "1 아주 쉬움 – 10 최대");
-  assert.equal(rpeWord(2), "2 아주 쉬움");
-  assert.equal(rpeWord(6), "6 조금 힘듦");
-  assert.equal(rpeWord(10), "10 최대에 가까움");
+  assert.equal(rpeWord(null), "밀어서 골라 주세요");
+  assert.equal(rpeWord(null, true), "안 골라도 돼요");
+  assert.equal(rpeWord(2.5), "아주 쉬움");
+  assert.equal(rpeWord(6.5), "조금 힘듦");
+  assert.equal(rpeWord(7), "힘듦");
+  assert.equal(rpeWord(10), "최대에 가까움");
+  assert.equal(formatRpe(7), "7.0");
+  assert.equal(formatRpe(7.5), "7.5");
 });
 
 test("거리는 비워도 되고, 적으면 숫자여야 한다", () => {

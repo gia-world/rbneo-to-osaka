@@ -134,19 +134,26 @@ export function swapMessage(homework: Homework, runDate: string): string | null 
   return `${prefix}${dayName(homework.date)}요일 ${what} ${when} 대체한 것으로 표시돼요.`;
 }
 
-export function rpeWord(rpe: number | null): string {
-  if (!rpe) return "1 아주 쉬움 – 10 최대";
-  const word =
-    rpe < 3
-      ? "아주 쉬움"
-      : rpe < 5
-        ? "편안함"
-        : rpe < 7
-          ? "조금 힘듦"
-          : rpe < 9
-            ? "힘듦"
-            : "최대에 가까움";
-  return `${rpe} ${word}`;
+/** RPE는 1~10을 0.5 단위로 고른다. */
+export const RPE_MIN = 1;
+export const RPE_MAX = 10;
+export const RPE_STEP = 0.5;
+/** 아직 고르지 않았을 때 슬라이더 손잡이를 두는 자리 (가운데) */
+export const RPE_EMPTY_POSITION = 5.5;
+
+/** 7 → "7.0", 7.5 → "7.5". 화면 어디서든 RPE는 소수 한 자리로 쓴다. */
+export function formatRpe(rpe: number): string {
+  return rpe.toFixed(1);
+}
+
+/** 슬라이더 옆에 쓰는 뜻. 고르지 않았으면 숙제는 고르라고, 개인 러닝은 안 골라도 된다고. */
+export function rpeWord(rpe: number | null, optional = false): string {
+  if (!rpe) return optional ? "안 골라도 돼요" : "밀어서 골라 주세요";
+  if (rpe < 3) return "아주 쉬움";
+  if (rpe < 5) return "편안함";
+  if (rpe < 7) return "조금 힘듦";
+  if (rpe < 9) return "힘듦";
+  return "최대에 가까움";
 }
 
 /** 빈칸이면 null, 숫자가 아니면 undefined. */

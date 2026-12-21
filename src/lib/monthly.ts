@@ -16,6 +16,7 @@ import {
   type Submission,
   type User,
 } from "./types.ts";
+import { formatRpe } from "./record.ts";
 import { ACHIEVEMENT_START_WEEK, dateOf, TOTAL_WEEKS, weekOf } from "./weeks.ts";
 
 /** 먼슬리에서 볼 수 있는 달: 훈련 첫 달부터 대회가 있는 달까지 ("2026-12" ~ "2027-02"). */
@@ -112,7 +113,7 @@ export function markText(mark: DayMark): { main: string; sub: string } | null {
 }
 
 function rpeText(s: Submission): string {
-  return s.rpe !== null ? `RPE ${s.rpe}` : "";
+  return s.rpe !== null ? `RPE ${formatRpe(s.rpe)}` : "";
 }
 
 /** 그 달 숙제만으로 낸 달성률 (계산 규칙은 achievement와 같다). */

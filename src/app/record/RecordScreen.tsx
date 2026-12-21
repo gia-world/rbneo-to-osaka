@@ -405,14 +405,6 @@ function RecordForm({
           </div>
         </fieldset>
 
-        <Input
-          label="거리 km (선택)"
-          inputMode="decimal"
-          placeholder="예: 5"
-          value={distance}
-          onChange={(e) => setDistance(e.target.value)}
-        />
-
         <RpePicker
           value={rpe}
           optional={!selected}
@@ -420,6 +412,14 @@ function RecordForm({
             setRpe(value);
             setError("");
           }}
+        />
+
+        <Input
+          label="거리 km (선택)"
+          inputMode="decimal"
+          placeholder="예: 5"
+          value={distance}
+          onChange={(e) => setDistance(e.target.value)}
         />
 
         <Textarea

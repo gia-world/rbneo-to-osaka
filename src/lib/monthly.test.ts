@@ -50,8 +50,8 @@ test("개인 보기의 칸 글자", () => {
     main: shortOf("w1d3"),
     sub: "+ 개인",
   });
-  assert.deepEqual(markText(mark("u3", "2026-12-07")), { main: "개인", sub: "RPE 3" });
-  assert.deepEqual(markText(mark("u2", "2026-12-12")), { main: shortOf("w1d5"), sub: "RPE 7" });
+  assert.deepEqual(markText(mark("u3", "2026-12-07")), { main: "개인", sub: "RPE 3.0" });
+  assert.deepEqual(markText(mark("u2", "2026-12-12")), { main: shortOf("w1d5"), sub: "RPE 7.0" });
   assert.equal(markText(mark("u1", "2026-12-07")), null);
 });
 

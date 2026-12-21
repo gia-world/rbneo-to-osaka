@@ -18,6 +18,8 @@
   --color-danger: #d92d20;
   /* 카카오 로그인 버튼에만 쓴다 (카카오 디자인 가이드의 버튼 색). */
   --color-kakao: #fee500;
+  /* 먼슬리 화·토 칸 바탕 (주요 훈련 요일). soft는 선택에 쓰므로 hair를 더 옅게 쓴다. */
+  --color-key-day: color-mix(in srgb, var(--color-hair) 40%, var(--color-white));
   /* 사람을 구분할 때만 쓴다. 버튼이나 상태에는 쓰지 않는다. */
   --color-m1: #6ec6ff;
   --color-m2: #ff9448;
@@ -125,5 +127,54 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/* RPE 슬라이더 (RpePicker). 값이 없으면 손잡이를 비워 둔다. */
+@utility rpe-range {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-hair);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    border: 3px solid var(--color-white);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+  &::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-hair);
+  }
+  &::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    border: 3px solid var(--color-white);
+    box-shadow: 0 0 0 1px var(--color-line);
+  }
+}
+
+@utility rpe-range-empty {
+  &::-webkit-slider-thumb {
+    background: var(--color-white);
+    box-shadow: 0 0 0 1.5px var(--color-line);
+  }
+  &::-moz-range-thumb {
+    background: var(--color-white);
+    box-shadow: 0 0 0 1.5px var(--color-line);
   }
 }

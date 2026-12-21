@@ -22,6 +22,13 @@ export function dayIndex(date: string): number {
   return (new Date(toTime(date)).getUTCDay() + 6) % 7;
 }
 
+/** 화·토는 주요 훈련 요일이라 먼슬리에서 칸 바탕을 옅게 칠한다. */
+export const KEY_DAY_INDEXES: readonly number[] = [1, 5];
+
+export function isKeyDay(date: string): boolean {
+  return KEY_DAY_INDEXES.includes(dayIndex(date));
+}
+
 export function dayName(date: string): (typeof DAY_NAMES)[number] {
   return DAY_NAMES[dayIndex(date)];
 }

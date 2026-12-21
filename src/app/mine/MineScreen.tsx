@@ -10,6 +10,7 @@ import { useClassStore } from "@/lib/class-store";
 import type { User } from "@/lib/types";
 import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
+import { formatRpe } from "@/lib/record";
 
 const FILTERS: readonly { value: MineFilter; label: string }[] = [
   { value: "all", label: "전체" },
@@ -94,7 +95,7 @@ export function MineScreen({
               isNew={card.isNew}
               aside={
                 card.submission.rpe !== null && (
-                  <span className="num text-[1.25rem]">RPE {card.submission.rpe}</span>
+                  <span className="num text-[1.25rem]">RPE {formatRpe(card.submission.rpe)}</span>
                 )
               }
               sub={card.kind}
