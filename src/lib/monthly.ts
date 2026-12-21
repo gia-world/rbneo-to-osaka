@@ -1,5 +1,6 @@
 import { addMonths, dayName, dayOfMonth, monthGrid, monthName } from "./dates.ts";
 import {
+  FIRST_TRAINING_DATE,
   isAwaitingCoach,
   isFirstTraining,
   isSaturdayTraining,
@@ -81,6 +82,9 @@ export function dayMark(
       homework: byId.get(submission.homeworkId!),
     };
   }
+  // 12월 6일 첫 훈련은 숙제 완료로 보인다 (달성률·개인 러닝 횟수에는 넣지 않는다).
+  const first = personal.find(isFirstTraining);
+  if (first) return { status: "done", withPersonal: false, submission: first };
   if (personal.length) {
     return { status: "personal", withPersonal: false, submission: personal[0] };
   }
@@ -103,9 +107,8 @@ export function markText(mark: DayMark): { main: string; sub: string } | null {
   const { status, submission: s, homework: hw } = mark;
   if (status === "empty" || !s) return null;
   if (status === "moved") return { main: `→ ${dayName(s.runDate)}`, sub: "" };
-  if (status === "personal") {
-    return { main: isFirstTraining(s) ? "첫 훈련" : "개인", sub: rpeText(s) };
-  }
+  if (isFirstTraining(s)) return { main: "첫 훈련", sub: rpeText(s) };
+  if (status === "personal") return { main: "개인", sub: rpeText(s) };
   const main = shortTitle(hw!.title);
   if (mark.withPersonal) return { main, sub: "+ 개인" };
   if (status === "swapped") {
@@ -323,7 +326,7 @@ export function monthView({
             ({ user, mark }) =>
               `${user.name} ${
                 mark.submission && isFirstTraining(mark.submission)
-                  ? "첫 훈련"
+                  ? "첫 훈련 숙제 완료"
                   : DOT_STATUS_LABEL[mark.status]
               }${mark.withPersonal ? "와 개인 러닝" : ""}`,
           ),
@@ -349,8 +352,8 @@ export function monthView({
 }
 
 /** 날짜 화면 제목 아래 글자: "숙제: 1,600m × 6", "토요 훈련: 남산 4회전", "숙제: 없음" */
-export function dayHeading(homework: Homework | undefined): string {
-  if (!homework) return "숙제: 없음";
+export function dayHeading(homework: Homework | undefined, date?: string): string {
+  if (!homework) return date === FIRST_TRAINING_DATE ? "숙제: 첫 훈련" : "숙제: 없음";
   if (homework.kind === "race") return `대회: ${homework.title}`;
   return `${isSaturdayTraining(homework) ? "토요 훈련" : "숙제"}: ${homework.title}`;
 }

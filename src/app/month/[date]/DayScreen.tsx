@@ -125,7 +125,7 @@ export function DayScreen({
                 ? "내 기록"
                 : `${person.name}의 기록`}
           </h1>
-          <p className="mt-1 text-small text-sub">{dayHeading(day.homework)}</p>
+          <p className="mt-1 text-small text-sub">{dayHeading(day.homework, date)}</p>
         </>
       }
     >

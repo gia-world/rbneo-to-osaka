@@ -196,6 +196,12 @@ test('12월 6일 개인 러닝은 "첫 훈련"으로 보인다', () => {
     markText({ status: "personal", withPersonal: false, submission: first })?.main,
     "첫 훈련",
   );
+  // 먼슬리에서는 숙제 완료로 보인다 (달성률과 개인 러닝 횟수에는 넣지 않는다).
+  const firstMark = dayMark(first.userId, "2026-12-06", H, [first]);
+  assert.equal(firstMark.status, "done");
+  assert.equal(markText(firstMark)?.main, "첫 훈련");
+  assert.equal(dayHeading(undefined, "2026-12-06"), "숙제: 첫 훈련");
+  assert.equal(dayHeading(undefined, "2026-12-05"), "숙제: 없음");
   // 다른 날 개인 러닝은 그대로
   assert.equal(runLabel({ ...first, runDate: "2026-12-07" }, undefined), "개인 러닝");
 });
