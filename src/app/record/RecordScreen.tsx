@@ -10,7 +10,7 @@ import { Chip } from "@/components/Chip";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { Input, Textarea } from "@/components/Field";
 import { useLeaveGuard } from "@/components/LeaveGuard";
-import { ErrorText, Notice } from "@/components/Message";
+import { ErrorText } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
 import { PhotoGroup } from "@/components/PhotoGroup";
@@ -119,7 +119,6 @@ function RecordForm({
   const store = useClassStore();
   const { homework, submissions, settings } = store;
   const { setFlash } = useFlash();
-  const heartInput = useRef<HTMLInputElement>(null);
   /** 화면의 사진 주소 → 새로 고른 파일이나 이미 올린 Storage 경로 */
   const photoSources = useRef(
     new Map<string, Omit<DraftPhoto, "kind" | "url">>(
@@ -170,7 +169,6 @@ function RecordForm({
   const [distance, setDistance] = useState(initial.distance);
   const [memo, setMemo] = useState(initial.memo);
   const [error, setError] = useState("");
-  const [nudged, setNudged] = useState(false);
   const [sheet, setSheet] = useState<"calendar" | "more" | "delete" | null>(null);
 
   const choices = homeworkChoices({
@@ -196,7 +194,6 @@ function RecordForm({
   const selected = all.find((hw) => hw.id === selectedId) ?? null;
   // "목록에 없나요?"에서 고른 다른 주 숙제는 원래 목록 맨 위에 고른 상태로 둔다.
   const fromOtherWeek = selected && !thisWeek.includes(selected) ? [selected] : [];
-  const showNudge = nudged && !heartPhotos.length;
 
   const draft: RecordDraft = {
     runDate,
@@ -283,17 +280,11 @@ function RecordForm({
   function submit() {
     const check = checkRecord({
       hasRecordPhoto: recordPhotos.length > 0,
-      hasHeartPhoto: heartPhotos.length > 0,
       isHomework: !!selected,
       rpe,
       distanceText: distance,
-      nudged,
     });
     if (check.result === "error") return setError(check.message);
-    if (check.result === "nudge") {
-      setError("");
-      return setNudged(true);
-    }
     save();
   }
 
@@ -416,7 +407,6 @@ function RecordForm({
               hint="(선택)"
               photos={heartPhotos}
               limit={PHOTO_LIMIT}
-              inputRef={heartInput}
               onAdd={(files) => addPhotos(files, setHeartPhotos)}
               onRemove={(i) => removePhoto(i, setHeartPhotos)}
             />
@@ -450,25 +440,8 @@ function RecordForm({
 
         <div className="flex flex-col gap-2">
           {error && <ErrorText>{error}</ErrorText>}
-          {showNudge && (
-            <Notice
-              action={
-                <LinkButton onClick={() => heartInput.current?.click()}>심박 추가</LinkButton>
-              }
-            >
-              코치님이 심박도 보고 싶어 하세요.
-            </Notice>
-          )}
           <Button full onClick={submit} disabled={isSaving}>
-            {isSaving
-              ? "저장하는 중"
-              : showNudge
-                ? editing
-                  ? "심박 없이 저장"
-                  : "심박 없이 올리기"
-                : editing
-                  ? "저장"
-                  : "올리기"}
+            {isSaving ? "저장하는 중" : editing ? "저장" : "올리기"}
           </Button>
         </div>
 

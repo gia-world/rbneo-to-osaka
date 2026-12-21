@@ -641,8 +641,8 @@ export function UiGallery() {
       </Section>
 
       <Section title="Notice · Error">
-        <Notice action={<LinkButton>심박 추가</LinkButton>}>
-          코치님이 심박도 보고 싶어 하세요.
+        <Notice action={<LinkButton>숙제 보기</LinkButton>}>
+          보기 전용 기간이에요. 4월 1일에 앱이 닫혀요.
         </Notice>
         <ErrorText>RPE를 골라 주세요.</ErrorText>
       </Section>
