@@ -66,7 +66,9 @@ test("그 달 달성률은 그 달 숙제만 센다", () => {
   // 12월은 12/6 첫 훈련(예시 데이터에는 기록이 없다) + 1주차 필수 숙제 4개 중 3개.
   const dec = monthAchievement("u1", "2026-12", H, S, "2026-12-12", 1);
   assert.deepEqual(dec, { done: 3, due: 5 });
+  // 오늘 이후 날짜의 숙제는 아직 나가지 않았으니 세지 않는다.
   assert.deepEqual(monthAchievement("u1", "2027-01", H, S, "2026-12-12", 1), { done: 0, due: 0 });
+  assert.ok(monthAchievement("u1", "2026-12", H, S, "2026-12-08", 1).due < dec.due);
   // 시작 주차가 3주차면 그 전 숙제와 첫 훈련은 넣지 않는다.
   assert.deepEqual(monthAchievement("u1", "2026-12", H, S, "2026-12-12", 3), { done: 0, due: 0 });
 });
