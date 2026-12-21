@@ -8,6 +8,8 @@ import { SeasonProvider } from "./Season";
 /**
  * 모든 화면의 틀: Header, Body, BottomNav. 기능이 늘면 Body 안에 조각만 더한다.
  * mode는 lib/season의 seasonMode(today): 대회가 끝나면 보기만 되고, 3월이 지나면 닫힌다.
+ * PC처럼 넓은 화면에서도 모바일 너비(max-w-md, 448px)까지만 쓰고 양옆은 비워 둔다.
+ * 아래 메뉴, 바텀시트, 토스트, 사진 보기도 같은 너비를 쓴다.
  */
 export function PageShell({
   role,

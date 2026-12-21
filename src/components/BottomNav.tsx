@@ -39,7 +39,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="메뉴"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-hair bg-white pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-hair bg-white pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid max-w-md auto-cols-fr grid-flow-col px-2 py-1.5">
         {tabs.map((key) => {

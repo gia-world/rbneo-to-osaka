@@ -137,7 +137,7 @@ function PhotoViewer({
         if (e.key === "ArrowLeft") go(-1);
         if (e.key === "ArrowRight") go(1);
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-ink text-white"
+      className="mx-auto my-0 h-dvh max-h-none w-full max-w-md bg-ink text-white backdrop:bg-ink"
     >
       <div className="flex h-full flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(16px,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-2">
