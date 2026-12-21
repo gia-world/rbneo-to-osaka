@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import {
+  needsColor,
   photoPaths,
   seenCoachComments,
   toComments,
@@ -36,6 +37,7 @@ const PHOTO_URL_SECONDS = 60 * 60;
  * 화면 하나에 필요한 클래스 데이터를 읽는다.
  * - 로그인했고 프로필이 있으면 DB에서 읽는다 (보이는 범위는 RLS가 정한다).
  * - 로그인했는데 프로필이 없으면 (초대 링크 없이 들어온 사람) /join 안내로 보낸다.
+ * - 색을 아직 고르지 않은 멤버는 /join/color로 보낸다.
  * - 로그인 전: 개발 중에는 예시 데이터로 보여주고 (?as=, ?today=로 확인), 배포에서는 /join 안내로 보낸다.
  */
 export async function loadClass(params: SearchParams): Promise<LoadedClass> {
@@ -61,6 +63,8 @@ export async function loadClass(params: SearchParams): Promise<LoadedClass> {
   );
   if (failed?.error) throw new Error(`클래스 데이터를 읽지 못했어요: ${failed.error.message}`);
 
+  const me = profiles.data!.find((p) => p.id === user.id);
+  if (me && needsColor(me)) redirect("/join/color");
   const users = toUsers(profiles.data!);
   const viewer = users.find((u) => u.id === user.id);
   if (!viewer || !settings.data) redirect("/join");

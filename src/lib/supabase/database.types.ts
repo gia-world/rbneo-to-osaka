@@ -297,6 +297,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      choose_color: { Args: { p_color: number }; Returns: undefined };
       delete_submission: { Args: { p_id: string }; Returns: string[] };
       get_invite: {
         Args: { p_code: string };

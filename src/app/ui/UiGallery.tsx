@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink, LinkButton, TextLink } from "@/components/Button";
 import { CalendarSheet } from "@/components/CalendarSheet";
+import { ColorPicker } from "@/components/ColorPicker";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { BackLink } from "@/components/BackLink";
@@ -94,6 +95,7 @@ export function UiGallery() {
   const [week, setWeek] = useState(1);
   const [day, setDay] = useState(5);
   const [rpe, setRpe] = useState(7);
+  const [color, setColor] = useState<MemberColor | null>(4);
   const [kind, setKind] = useState<HomeworkKind>("required");
   const [homework, setHomework] = useState<string>("sat");
   const [stepWeek, setStepWeek] = useState(2);
@@ -226,6 +228,14 @@ export function UiGallery() {
 
       <Section title="RpePicker">
         <RpePicker value={rpe} onChange={setRpe} />
+      </Section>
+
+      <Section title="ColorPicker">
+        <ColorPicker
+          choices={([1, 2, 3, 4, 5, 6] as const).map((c) => ({ color: c, taken: c <= 2 }))}
+          value={color}
+          onChange={setColor}
+        />
       </Section>
 
       <Section title="OptionList">

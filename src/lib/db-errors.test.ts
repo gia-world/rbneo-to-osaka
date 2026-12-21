@@ -28,3 +28,10 @@ test("모르는 오류는 다시 해 달라고 한다", () => {
   assert.equal(errorMessage({ message: "fetch failed" }), UNKNOWN_ERROR);
   assert.equal(errorMessage(null), UNKNOWN_ERROR);
 });
+
+test("같은 색을 동시에 고르면 나중 사람에게 알려준다", () => {
+  assert.equal(
+    errorMessage({ message: "color_taken" }),
+    "방금 다른 멤버가 골랐어요. 남은 색에서 골라 주세요.",
+  );
+});

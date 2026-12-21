@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  colorChoices,
+  needsColor,
   photoPaths,
   seenCoachComments,
   toComments,
@@ -160,5 +162,27 @@ test("숙제 관리 저장: DB에 없던 숙제는 id를 비운다", () => {
       ["a", "2026-12-22"],
       [null, "2026-12-23"],
     ],
+  );
+});
+
+test("색을 고르지 않은 멤버는 현황표에 넣지 않고, 색 고르기 화면으로 보낸다", () => {
+  const rows = [
+    profile("m1", "member", 1, "a"),
+    profile("new", "member", null, "b"),
+    profile("c", "coach", null, "c"),
+    profile("old", "member", 2, "d", "left"),
+  ];
+  assert.deepEqual(
+    toUsers(rows).map((u) => u.id),
+    ["m1", "c"],
+  );
+  assert.equal(needsColor(rows[1]), true);
+  assert.equal(needsColor(rows[2]), false);
+  // 빠진 멤버의 색은 다시 고를 수 있다.
+  assert.deepEqual(
+    colorChoices(rows, "new")
+      .filter((c) => c.taken)
+      .map((c) => c.color),
+    [1],
   );
 });
