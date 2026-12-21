@@ -4,6 +4,8 @@ import {
   achievement,
   homeworkState,
   isAwaitingCoach,
+  isFirstTraining,
+  personalTitle,
   percent,
   shortTitle,
   teamAchievement,
@@ -116,4 +118,12 @@ test("선택·휴식 숙제는 해도 달성률이 오르지 않는다", () => {
   const optional: Homework = { ...hw("w1d2") };
   const sub: Submission = { ...SAMPLE_SUBMISSIONS[0], userId: "u9", homeworkId: optional.id };
   assert.deepEqual(achievement("u9", [optional], [sub], TODAY), { done: 0, due: 0 });
+});
+
+test("첫 훈련은 12월 6일의 개인 러닝만", () => {
+  assert.equal(isFirstTraining({ homeworkId: null, runDate: "2026-12-06" }), true);
+  assert.equal(isFirstTraining({ homeworkId: "w1d1", runDate: "2026-12-06" }), false);
+  assert.equal(isFirstTraining({ homeworkId: null, runDate: "2026-12-07" }), false);
+  assert.equal(personalTitle({ homeworkId: null, runDate: "2026-12-06" }), "첫 훈련");
+  assert.equal(personalTitle({ homeworkId: null, runDate: "2026-12-08" }), "개인 러닝");
 });

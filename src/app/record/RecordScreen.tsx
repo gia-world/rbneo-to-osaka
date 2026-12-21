@@ -16,6 +16,8 @@ import { PageShell } from "@/components/PageShell";
 import { PhotoGroup } from "@/components/PhotoGroup";
 import { RpePicker } from "@/components/RpePicker";
 import { isDateString } from "@/lib/dates";
+import { longDate } from "@/lib/detail";
+import { isFirstTraining } from "@/lib/homework";
 import {
   NOT_HOMEWORK,
   PHOTO_LIMIT,
@@ -180,6 +182,8 @@ function RecordForm({
     editingId,
   });
   // 대회 기록 올리기: 대회(2월 28일에 뛴 기록만)와 개인 러닝만 고른다. 다른 주 숙제와 달력은 없다.
+  // 12월 6일 첫 훈련 기록: 날짜와 숙제를 바꾸지 못하게 한다 (개인 러닝 그대로).
+  const firstTraining = !!editing && isFirstTraining(editing);
   const isRace = homework.some(
     (hw) => hw.kind === "race" && hw.id === (editing?.homeworkId ?? prefill.homeworkId),
   );
@@ -331,56 +335,70 @@ function RecordForm({
       header={header}
     >
       <div className="flex flex-col gap-4">
-        <div role="group" aria-labelledby="run-date-label">
-          <p id="run-date-label" className="field-label">
-            언제 뛰었나요?
-          </p>
-          <div className="grid grid-cols-7 gap-1">
-            {recordDays(weekOf(runDate), today).map((day) => (
-              <Chip
-                key={day.date}
-                selected={day.date === runDate}
-                caption={day.dayName}
-                disabled={day.isFuture || day.date < RECORD_FIRST_DATE}
-                onClick={() => pickDate(day.date)}
-              >
-                {day.dayNumber}
-              </Chip>
-            ))}
+        {firstTraining ? (
+          <div>
+            <p className="field-label">언제 뛰었나요?</p>
+            <p>{longDate(runDate)} · 첫 훈련</p>
+            <p className="mt-1 text-small text-sub">첫 훈련 기록은 날짜와 숙제를 바꿀 수 없어요.</p>
           </div>
-          {!isRace && (
-            <LinkButton
-              aria-haspopup="dialog"
-              onClick={() => setSheet("calendar")}
-              className="mt-0.5"
-            >
-              다른 날짜 고르기
-            </LinkButton>
-          )}
-        </div>
+        ) : (
+          <div role="group" aria-labelledby="run-date-label">
+            <p id="run-date-label" className="field-label">
+              언제 뛰었나요?
+            </p>
+            <div className="grid grid-cols-7 gap-1">
+              {recordDays(weekOf(runDate), today).map((day) => (
+                <Chip
+                  key={day.date}
+                  selected={day.date === runDate}
+                  caption={day.dayName}
+                  disabled={day.isFuture || day.date < RECORD_FIRST_DATE}
+                  onClick={() => pickDate(day.date)}
+                >
+                  {day.dayNumber}
+                </Chip>
+              ))}
+            </div>
+            {!isRace && (
+              <LinkButton
+                aria-haspopup="dialog"
+                onClick={() => setSheet("calendar")}
+                className="mt-0.5"
+              >
+                다른 날짜 고르기
+              </LinkButton>
+            )}
+          </div>
+        )}
 
-        <div>
-          <OptionList
-            label="어떤 숙제인가요?"
-            options={[
-              ...fromOtherWeek.map((hw) => option(hw)),
-              ...thisWeek.map((hw) => option(hw)),
-              { value: NOT_HOMEWORK, label: "숙제 아님 (개인 러닝)" },
-            ]}
-            value={selectedId}
-            onChange={(value) => {
-              setPickedId(value);
-              setError("");
-            }}
-          />
-          {isRace ? (
-            <p className="mx-1 mt-1.5 text-small text-sub">{raceRecordNote(runDate)}</p>
-          ) : (
-            <LinkButton aria-haspopup="dialog" onClick={() => setSheet("more")} className="mt-0.5">
-              목록에 없나요?
-            </LinkButton>
-          )}
-        </div>
+        {!firstTraining && (
+          <div>
+            <OptionList
+              label="어떤 숙제인가요?"
+              options={[
+                ...fromOtherWeek.map((hw) => option(hw)),
+                ...thisWeek.map((hw) => option(hw)),
+                { value: NOT_HOMEWORK, label: "숙제 아님 (개인 러닝)" },
+              ]}
+              value={selectedId}
+              onChange={(value) => {
+                setPickedId(value);
+                setError("");
+              }}
+            />
+            {isRace ? (
+              <p className="mx-1 mt-1.5 text-small text-sub">{raceRecordNote(runDate)}</p>
+            ) : (
+              <LinkButton
+                aria-haspopup="dialog"
+                onClick={() => setSheet("more")}
+                className="mt-0.5"
+              >
+                목록에 없나요?
+              </LinkButton>
+            )}
+          </div>
+        )}
 
         <fieldset>
           <legend className="field-label">캡처 사진</legend>

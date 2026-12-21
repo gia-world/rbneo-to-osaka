@@ -101,6 +101,22 @@ export function members(users: readonly User[]): User[] {
 }
 
 /** 코치 코멘트가 없는 숙제 기록. 멤버나 스탭 코멘트만 있어도 대기이고, 개인 러닝은 뺀다. */
+/**
+ * 12월 6일은 첫 훈련 날이라 지혜님 기록 하나를 예외로 둔다 (숙제 관리에는 없다).
+ * 그날의 개인 러닝은 "첫 훈련"으로 보이고, 개인 러닝 횟수에 넣지 않으며, 날짜를 바꿀 수 없다.
+ * 기록할 수 있는 첫날(RECORD_FIRST_DATE, 12월 7일)보다 앞이라 위클리, 달성률에는 원래 나오지 않는다.
+ */
+export const FIRST_TRAINING_DATE = "2026-12-06";
+
+export function isFirstTraining(s: Pick<Submission, "homeworkId" | "runDate">): boolean {
+  return s.homeworkId === null && s.runDate === FIRST_TRAINING_DATE;
+}
+
+/** 개인 러닝의 이름: 보통 "개인 러닝", 첫 훈련 날 기록은 "첫 훈련". */
+export function personalTitle(s: Pick<Submission, "homeworkId" | "runDate">): string {
+  return isFirstTraining(s) ? "첫 훈련" : "개인 러닝";
+}
+
 export function isAwaitingCoach(
   submission: Submission,
   comments: readonly Comment[],

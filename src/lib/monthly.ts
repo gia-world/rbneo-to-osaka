@@ -1,7 +1,9 @@
 import { addMonths, dayName, dayOfMonth, monthGrid, monthName } from "./dates.ts";
 import {
   isAwaitingCoach,
+  isFirstTraining,
   isSaturdayTraining,
+  personalTitle,
   members,
   shortTitle,
   withDistance,
@@ -102,7 +104,7 @@ export function markText(mark: DayMark): { main: string; sub: string } | null {
   if (status === "empty" || !s) return null;
   if (status === "moved") return { main: `→ ${dayName(s.runDate)}`, sub: "" };
   if (status === "personal") {
-    return { main: "개인", sub: rpeText(s) };
+    return { main: isFirstTraining(s) ? "첫 훈련" : "개인", sub: rpeText(s) };
   }
   const main = shortTitle(hw!.title);
   if (mark.withPersonal) return { main, sub: "+ 개인" };
@@ -129,7 +131,7 @@ export function monthAchievement(
   return achievement(user, inMonth, submissions, today, startWeek);
 }
 
-/** 그 달에 뛴 개인 러닝 횟수. userId가 없으면 멤버 전체. */
+/** 그 달에 뛴 개인 러닝 횟수. userId가 없으면 멤버 전체. 첫 훈련 날 기록은 세지 않는다. */
 export function personalRuns(
   month: string,
   submissions: readonly Submission[],
@@ -138,7 +140,7 @@ export function personalRuns(
 ): number {
   const ids = new Set(userId ? [userId] : members(users).map((m) => m.id));
   return submissions.filter(
-    (s) => !s.homeworkId && ids.has(s.userId) && s.runDate.startsWith(month),
+    (s) => !s.homeworkId && !isFirstTraining(s) && ids.has(s.userId) && s.runDate.startsWith(month),
   ).length;
 }
 
@@ -167,7 +169,7 @@ export function runLabel(s: Submission, homework: Homework | undefined): string 
 }
 
 function baseRunLabel(s: Submission, homework: Homework | undefined): string {
-  if (!homework) return "개인 러닝";
+  if (!homework) return personalTitle(s);
   const what = isSaturdayTraining(homework) ? "훈련" : "숙제";
   if (s.runDate === homework.date) return isSaturdayTraining(homework) ? "토요 훈련" : "숙제";
   const diff = weekOf(homework.date) - weekOf(s.runDate);
@@ -317,7 +319,11 @@ export function monthView({
           `${monthName(month)} ${dayOfMonth(date)}일`,
           ...listed.map(
             ({ user, mark }) =>
-              `${user.name} ${DOT_STATUS_LABEL[mark.status]}${mark.withPersonal ? "와 개인 러닝" : ""}`,
+              `${user.name} ${
+                mark.submission && isFirstTraining(mark.submission)
+                  ? "첫 훈련"
+                  : DOT_STATUS_LABEL[mark.status]
+              }${mark.withPersonal ? "와 개인 러닝" : ""}`,
           ),
         ].join(", "),
         isRace: date === raceDate,
