@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ButtonLink, LinkButton } from "@/components/Button";
 import { DayCard } from "@/components/DayCard";
 import { KindBadge } from "@/components/KindBadge";
-import { Notice, Toast } from "@/components/Message";
+import { FlashToast } from "@/components/FlashToast";
+import { Notice } from "@/components/Message";
 import { PageShell } from "@/components/PageShell";
 import { Stat } from "@/components/Stat";
 import { StatusDot } from "@/components/StatusDot";
@@ -14,8 +15,6 @@ import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
 import { linkTo } from "@/lib/viewer";
 import { otherWeeksAwaiting, weeklyCards, weeklySummary } from "@/lib/weekly";
-
-const TOAST_MS = 2600;
 
 export function WeekScreen({
   viewer,
@@ -29,15 +28,8 @@ export function WeekScreen({
   initialWeek: number;
 }) {
   const router = useRouter();
-  const { users, weeks, homework, submissions, comments, flash, setFlash } = useSampleStore();
+  const { users, weeks, homework, submissions, comments } = useSampleStore();
   const [week, setWeek] = useState(initialWeek);
-
-  // 기록을 올리고 넘어오면 안내를 잠깐 보여준다.
-  useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(() => setFlash(null), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [flash, setFlash]);
 
   function changeWeek(next: number) {
     setWeek(next);
@@ -135,7 +127,7 @@ export function WeekScreen({
         </section>
       )}
 
-      <Toast message={flash} />
+      <FlashToast />
     </PageShell>
   );
 }

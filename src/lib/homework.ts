@@ -1,4 +1,4 @@
-import { dayIndex } from "./dates.ts";
+import { dayIndex, dayName, mondayOf } from "./dates.ts";
 import type { Comment, Homework, Submission, User } from "./types.ts";
 
 /**
@@ -107,4 +107,11 @@ export function isAwaitingCoach(
 export function shortTitle(title: string): string {
   if (/\d\s*[×x]\s*\d|m\s*[×x]/.test(title)) return "인터벌";
   return title.match(/[\d.]+km/)?.[0] ?? title.slice(0, 3);
+}
+
+/** 대체한 날: "수요일에 완료", 다른 주면 "지난주 일요일에 완료", "다음 주 월요일에 완료". */
+export function completedOnLabel(homework: Homework, runDate: string): string {
+  const diff = mondayOf(runDate).localeCompare(mondayOf(homework.date));
+  const prefix = diff > 0 ? "다음 주 " : diff < 0 ? "지난주 " : "";
+  return `${prefix}${dayName(runDate)}요일에 완료`;
 }

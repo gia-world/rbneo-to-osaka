@@ -1,5 +1,6 @@
-import { dayName, dayOfMonth, mondayOf } from "./dates.ts";
+import { dayName, dayOfMonth } from "./dates.ts";
 import {
+  completedOnLabel,
   homeworkState,
   isAwaitingCoach,
   isCompleted,
@@ -80,16 +81,8 @@ function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" 
   switch (state) {
     case "done":
       return { status: "완료", statusTone: "ink" };
-    case "swapped": {
-      const runDate = submission!.runDate;
-      const prefix =
-        mondayOf(runDate) > mondayOf(hw.date)
-          ? "다음 주 "
-          : mondayOf(runDate) < mondayOf(hw.date)
-            ? "지난주 "
-            : "";
-      return { status: `${prefix}${dayName(runDate)}요일에 완료`, statusTone: "ink" };
-    }
+    case "swapped":
+      return { status: completedOnLabel(hw, submission!.runDate), statusTone: "ink" };
     case "rest":
       return { status: "쉬어감", statusTone: "ink" };
     case "missed":

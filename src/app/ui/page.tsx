@@ -4,7 +4,9 @@ import { useState, type ReactNode } from "react";
 import { Button, ButtonLink, LinkButton, TextLink } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
-import { Comment } from "@/components/Comment";
+import { BackLink } from "@/components/BackLink";
+import { Badge } from "@/components/Badge";
+import { Comment, CommentForm } from "@/components/Comment";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { DayCard } from "@/components/DayCard";
 import { Input, Textarea } from "@/components/Field";
@@ -13,7 +15,9 @@ import { ErrorText, Notice, Toast } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
 import { PhotoSlot } from "@/components/PhotoSlot";
+import { PhotoTiles } from "@/components/PhotoTiles";
 import { ProgressBar } from "@/components/ProgressBar";
+import { RecordCard, RecordMemo } from "@/components/RecordCard";
 import { RpePicker } from "@/components/RpePicker";
 import { Segment } from "@/components/Segment";
 import { Stat } from "@/components/Stat";
@@ -90,6 +94,7 @@ export default function UiPage() {
   const [stepWeek, setStepWeek] = useState(2);
   const [preview, setPreview] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [comment, setComment] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
   function selectPhoto(file: File) {
@@ -349,11 +354,45 @@ export default function UiPage() {
         <ProgressBar percent={67} color={3} label="멤버 3 달성률" />
       </Section>
 
-      <Section title="Comment">
+      <Section title="RecordCard · PhotoTiles · Badge">
+        <RecordCard
+          name="멤버 2"
+          color={2}
+          note="수요일에 완료"
+          rpe={6}
+          badge={<Badge>코멘트 대기</Badge>}
+          editHref="/ui"
+        >
+          <PhotoTiles
+            owner="멤버 2"
+            photos={[
+              { kind: "record", url: "/sample/record.svg" },
+              { kind: "heart", url: "/sample/heart.svg" },
+            ]}
+          />
+          <RecordMemo>
+            후반에 살짝 힘들었어요.
+            https://example.com/a/very/long/link/that/should/wrap/inside/the/card
+          </RecordMemo>
+        </RecordCard>
+      </Section>
+
+      <Section title="Comment · CommentForm · BackLink">
+        <BackLink href="/ui" />
         <Card className="flex flex-col gap-2">
           <Comment author={{ role: "coach", name: "코치" }} body="페이스 흔들림이 적어서 좋아요." />
           <Comment author={{ role: "member", name: "멤버 4" }} body="야근하고 뛴 거 대단해요!" />
-          <Comment author={{ role: "staff", name: "1" }} body="끝까지 멋졌어요!" />
+          <Comment
+            author={{ role: "staff", name: "1" }}
+            body="끝까지 멋졌어요!"
+            onDelete={() => setIsDeleting(true)}
+          />
+          <CommentForm
+            label="멤버 2 기록에 코멘트"
+            value={comment}
+            onChange={setComment}
+            onSubmit={() => setComment("")}
+          />
         </Card>
       </Section>
 
