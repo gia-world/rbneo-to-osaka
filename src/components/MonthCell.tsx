@@ -22,6 +22,7 @@ export function MonthCell({
   label,
   isToday = false,
   isRace = false,
+  isKeyDay = false,
   dots,
   text,
   onClick,
@@ -32,6 +33,8 @@ export function MonthCell({
   label?: string;
   isToday?: boolean;
   isRace?: boolean;
+  /** 화·토: 바탕을 옅게 칠하고 테두리를 바탕과 같게 해서 세로 띠처럼 보인다. */
+  isKeyDay?: boolean;
   dots?: readonly CellDot[];
   /** 개인 보기 */
   text?: { main: string; sub: string; status: DotStatus; color: MemberColor } | null;
@@ -82,8 +85,13 @@ export function MonthCell({
       disabled={!onClick}
       onClick={onClick}
       className={cx(
-        "flex min-h-12 flex-col items-center gap-[3px] rounded-inner bg-white px-px pt-[3px] pb-[5px]",
-        isToday ? "border-2 border-accent" : "border border-hair",
+        "flex min-h-12 flex-col items-center gap-[3px] rounded-inner px-px pt-[3px] pb-[5px]",
+        isKeyDay ? "bg-key-day" : "bg-white",
+        isToday
+          ? "border-2 border-accent"
+          : isKeyDay
+            ? "border border-key-day"
+            : "border border-hair",
         "disabled:cursor-default",
       )}
     >

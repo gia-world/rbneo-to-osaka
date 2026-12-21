@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SAMPLE_USERS } from "./sample.ts";
-import { linkTo, numberParam, resolveViewer } from "./viewer.ts";
+import { canDownloadPhotos, linkTo, numberParam, resolveViewer } from "./viewer.ts";
 
 const NOW = new Date("2026-12-21T03:00:00Z");
 
@@ -37,4 +37,10 @@ test("확인용 설정을 이어 붙인 주소", () => {
   assert.equal(numberParam("3"), 3);
   assert.equal(numberParam("x"), null);
   assert.equal(numberParam(undefined), null);
+});
+
+test("사진 다운로드는 코치만", () => {
+  assert.equal(canDownloadPhotos("coach"), true);
+  assert.equal(canDownloadPhotos("member"), false);
+  assert.equal(canDownloadPhotos("staff"), false);
 });

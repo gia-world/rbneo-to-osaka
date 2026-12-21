@@ -1,5 +1,13 @@
 import { addMonths, dayName, dayOfMonth, monthGrid, monthName } from "./dates.ts";
-import { isAwaitingCoach, isSaturdayTraining, members, shortTitle } from "./homework.ts";
+import {
+  isAwaitingCoach,
+  isFirstTraining,
+  isSaturdayTraining,
+  personalTitle,
+  members,
+  shortTitle,
+  withDistance,
+} from "./homework.ts";
 import { achievement, percent, type Achievement } from "./homework.ts";
 import { sortComments, type RecordView } from "./detail.ts";
 import {
@@ -10,6 +18,7 @@ import {
   type Submission,
   type User,
 } from "./types.ts";
+import { formatRpe } from "./record.ts";
 import { ACHIEVEMENT_START_WEEK, dateOf, TOTAL_WEEKS, weekOf } from "./weeks.ts";
 
 /** 먼슬리에서 볼 수 있는 달: 훈련 첫 달부터 대회가 있는 달까지 ("2026-12" ~ "2027-02"). */
@@ -95,7 +104,7 @@ export function markText(mark: DayMark): { main: string; sub: string } | null {
   if (status === "empty" || !s) return null;
   if (status === "moved") return { main: `→ ${dayName(s.runDate)}`, sub: "" };
   if (status === "personal") {
-    return { main: "개인", sub: rpeText(s) };
+    return { main: isFirstTraining(s) ? "첫 훈련" : "개인", sub: rpeText(s) };
   }
   const main = shortTitle(hw!.title);
   if (mark.withPersonal) return { main, sub: "+ 개인" };
@@ -106,7 +115,7 @@ export function markText(mark: DayMark): { main: string; sub: string } | null {
 }
 
 function rpeText(s: Submission): string {
-  return s.rpe !== null ? `RPE ${s.rpe}` : "";
+  return s.rpe !== null ? `RPE ${formatRpe(s.rpe)}` : "";
 }
 
 /** 그 달 숙제만으로 낸 달성률 (계산 규칙은 achievement와 같다). */
@@ -122,7 +131,7 @@ export function monthAchievement(
   return achievement(user, inMonth, submissions, today, startWeek);
 }
 
-/** 그 달에 뛴 개인 러닝 횟수. userId가 없으면 멤버 전체. */
+/** 그 달에 뛴 개인 러닝 횟수. userId가 없으면 멤버 전체. 첫 훈련 날 기록은 세지 않는다. */
 export function personalRuns(
   month: string,
   submissions: readonly Submission[],
@@ -131,7 +140,7 @@ export function personalRuns(
 ): number {
   const ids = new Set(userId ? [userId] : members(users).map((m) => m.id));
   return submissions.filter(
-    (s) => !s.homeworkId && ids.has(s.userId) && s.runDate.startsWith(month),
+    (s) => !s.homeworkId && !isFirstTraining(s) && ids.has(s.userId) && s.runDate.startsWith(month),
   ).length;
 }
 
@@ -154,9 +163,13 @@ export type DayRecordView = RecordView & {
   moved: boolean;
 };
 
-/** "숙제", "토요 훈련", "화 숙제 대체", "지난주 일 숙제 대체", "개인 러닝 · 5km" */
+/** "숙제", "토요 훈련", "화 숙제 대체", "지난주 일 숙제 대체", "개인 러닝 · 5km", "숙제 · 8km" */
 export function runLabel(s: Submission, homework: Homework | undefined): string {
-  if (!homework) return s.distanceKm !== null ? `개인 러닝 · ${s.distanceKm}km` : "개인 러닝";
+  return withDistance(baseRunLabel(s, homework), s.distanceKm);
+}
+
+function baseRunLabel(s: Submission, homework: Homework | undefined): string {
+  if (!homework) return personalTitle(s);
   const what = isSaturdayTraining(homework) ? "훈련" : "숙제";
   if (s.runDate === homework.date) return isSaturdayTraining(homework) ? "토요 훈련" : "숙제";
   const diff = weekOf(homework.date) - weekOf(s.runDate);
@@ -213,7 +226,7 @@ export function dayRecords({
         submission: s,
         user: team[order.get(s.userId)!],
         note: moved ? "" : runLabel(s, hw),
-        awaiting: !moved && isCoach && isAwaitingCoach(s, comments, users),
+        awaiting: !moved && isCoach && isAwaitingCoach(s, comments, users, hw ? [hw] : []),
         canEdit: !moved && viewer.role === "member" && s.userId === viewer.id,
         photos: s.photos.filter((p) => p.url),
         comments: sortComments(
@@ -306,7 +319,11 @@ export function monthView({
           `${monthName(month)} ${dayOfMonth(date)}일`,
           ...listed.map(
             ({ user, mark }) =>
-              `${user.name} ${DOT_STATUS_LABEL[mark.status]}${mark.withPersonal ? "와 개인 러닝" : ""}`,
+              `${user.name} ${
+                mark.submission && isFirstTraining(mark.submission)
+                  ? "첫 훈련"
+                  : DOT_STATUS_LABEL[mark.status]
+              }${mark.withPersonal ? "와 개인 러닝" : ""}`,
           ),
         ].join(", "),
         isRace: date === raceDate,

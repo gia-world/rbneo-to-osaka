@@ -1,5 +1,5 @@
 import { dayName, dayOfMonth } from "./dates.ts";
-import { achievement, percent } from "./homework.ts";
+import { achievement, percent, personalTitle, withDistance } from "./homework.ts";
 import { runLabel } from "./monthly.ts";
 import type { Comment, Homework, Submission, User } from "./types.ts";
 import { ACHIEVEMENT_START_WEEK, weekName, weekOf, weekRange } from "./weeks.ts";
@@ -119,8 +119,8 @@ export function mineView({
       submission: s,
       dayName: dayName(s.runDate),
       dayNumber: dayOfMonth(s.runDate),
-      title: hw ? hw.title : "개인 러닝",
-      kind: hw ? runLabel(s, hw) : s.distanceKm !== null ? `${s.distanceKm}km` : "",
+      title: hw ? hw.title : personalTitle(s),
+      kind: hw ? runLabel(s, hw) : withDistance("", s.distanceKm),
       coachComment:
         comments.find((c) => c.submissionId === s.id && coachIds.has(c.authorId))?.body ?? "",
       isNew: fresh.has(s.id),

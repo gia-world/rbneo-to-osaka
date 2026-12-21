@@ -1,6 +1,7 @@
 import { dayName, dayOfMonth } from "./dates.ts";
 import { isSaturdayTraining, shortTitle } from "./homework.ts";
 import type { Homework, Submission } from "./types.ts";
+import { linkTo } from "./viewer.ts";
 import { TOTAL_WEEKS, dateOf, weekOf } from "./weeks.ts";
 
 /** "어떤 숙제인가요?"에서 숙제가 아닌 기록을 고르는 값 */
@@ -133,19 +134,26 @@ export function swapMessage(homework: Homework, runDate: string): string | null 
   return `${prefix}${dayName(homework.date)}요일 ${what} ${when} 대체한 것으로 표시돼요.`;
 }
 
-export function rpeWord(rpe: number | null): string {
-  if (!rpe) return "1 아주 쉬움 – 10 최대";
-  const word =
-    rpe < 3
-      ? "아주 쉬움"
-      : rpe < 5
-        ? "편안함"
-        : rpe < 7
-          ? "조금 힘듦"
-          : rpe < 9
-            ? "힘듦"
-            : "최대에 가까움";
-  return `${rpe} ${word}`;
+/** RPE는 1~10을 0.5 단위로 고른다. */
+export const RPE_MIN = 1;
+export const RPE_MAX = 10;
+export const RPE_STEP = 0.5;
+/** 아직 고르지 않았을 때 슬라이더 손잡이를 두는 자리 (가운데) */
+export const RPE_EMPTY_POSITION = 5.5;
+
+/** 7 → "7.0", 7.5 → "7.5". 화면 어디서든 RPE는 소수 한 자리로 쓴다. */
+export function formatRpe(rpe: number): string {
+  return rpe.toFixed(1);
+}
+
+/** 슬라이더 옆에 쓰는 뜻. 고르지 않았으면 숙제는 고르라고, 개인 러닝은 안 골라도 된다고. */
+export function rpeWord(rpe: number | null, optional = false): string {
+  if (!rpe) return optional ? "안 골라도 돼요" : "밀어서 골라 주세요";
+  if (rpe < 3) return "아주 쉬움";
+  if (rpe < 5) return "편안함";
+  if (rpe < 7) return "조금 힘듦";
+  if (rpe < 9) return "힘듦";
+  return "최대에 가까움";
 }
 
 /** 빈칸이면 null, 숫자가 아니면 undefined. */
@@ -179,7 +187,7 @@ export function checkRecord({
 }): RecordCheck {
   if (!hasRecordPhoto) return { result: "error", message: "기록 캡처를 먼저 추가해 주세요." };
   if (isHomework && !rpe) return { result: "error", message: "RPE를 골라 주세요." };
-  if (!isHomework && parseDistance(distanceText) === undefined) {
+  if (parseDistance(distanceText) === undefined) {
     return { result: "error", message: "거리는 숫자로 적어 주세요." };
   }
   if (!hasHeartPhoto && !nudged) return { result: "nudge" };
@@ -220,4 +228,26 @@ export function raceRecordNote(runDate: string, raceDate = dateOf(TOTAL_WEEKS, 6
   if (runDate === raceDate) return "대회 기록은 달성률에 넣지 않아요.";
   const [, month, day] = raceDate.split("-").map(Number);
   return `오사카 마라톤은 ${month}월 ${day}일에 뛴 기록으로만 올릴 수 있어요.`;
+}
+
+/**
+ * 기록을 저장한 뒤 갈 곳.
+ * - 새 기록: 그 기록이 속한 주의 위클리 (방금 채운 칸이 보이게)
+ * - 수정: 그 기록의 상세 (숙제면 숙제 상세, 개인 러닝이면 그날 먼슬리 상세)
+ */
+export function afterSaveHref({
+  editing,
+  homework,
+  runDate,
+  query,
+}: {
+  editing: boolean;
+  homework: Homework | null;
+  runDate: string;
+  query: string;
+}): string {
+  if (editing) {
+    return homework ? linkTo(`/week/${homework.id}`, query) : linkTo(`/month/${runDate}`, query);
+  }
+  return linkTo("/week", query, { week: weekOf(homework?.date ?? runDate) });
 }

@@ -9,6 +9,7 @@ import {
   dayName,
   dayOfMonth,
   isDateString,
+  isKeyDay,
   mondayOf,
   todayInSeoul,
 } from "./dates.ts";
@@ -64,4 +65,11 @@ test("달 옮기기와 이름", () => {
   assert.equal(addMonths("2026-12", 1), "2027-01");
   assert.equal(addMonths("2027-01", -1), "2026-12");
   assert.equal(monthName("2027-02"), "2월");
+});
+
+test("화·토만 주요 훈련 요일", () => {
+  assert.equal(isKeyDay("2026-12-08"), true); // 화
+  assert.equal(isKeyDay("2026-12-12"), true); // 토
+  assert.equal(isKeyDay("2026-12-07"), false); // 월
+  assert.equal(isKeyDay("2026-12-13"), false); // 일
 });

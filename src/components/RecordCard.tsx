@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { MemberColor } from "@/lib/types";
 import { TextLink } from "./Button";
 import { Card } from "./Card";
+import { formatRpe } from "@/lib/record";
 
 /**
  * 멤버 한 명의 기록 (숙제 상세, 먼슬리 날짜).
@@ -37,7 +38,7 @@ export function RecordCard({
         {note && <span className="text-small text-sub">{note}</span>}
         {badge}
         <span className="ml-auto flex items-center gap-1">
-          {rpe !== null && <span className="num text-[1.25rem]">RPE {rpe}</span>}
+          {rpe !== null && <span className="num text-[1.25rem]">RPE {formatRpe(rpe)}</span>}
           {editHref && <TextLink href={editHref}>수정</TextLink>}
         </span>
       </div>

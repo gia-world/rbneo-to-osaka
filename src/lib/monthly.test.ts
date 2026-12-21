@@ -50,8 +50,8 @@ test("개인 보기의 칸 글자", () => {
     main: shortOf("w1d3"),
     sub: "+ 개인",
   });
-  assert.deepEqual(markText(mark("u3", "2026-12-07")), { main: "개인", sub: "RPE 3" });
-  assert.deepEqual(markText(mark("u2", "2026-12-12")), { main: shortOf("w1d5"), sub: "RPE 7" });
+  assert.deepEqual(markText(mark("u3", "2026-12-07")), { main: "개인", sub: "RPE 3.0" });
+  assert.deepEqual(markText(mark("u2", "2026-12-12")), { main: shortOf("w1d5"), sub: "RPE 7.0" });
   assert.equal(markText(mark("u1", "2026-12-07")), null);
 });
 
@@ -73,6 +73,9 @@ test("개인 러닝 횟수", () => {
   assert.equal(personalRuns("2026-12", S, SAMPLE_USERS), 3);
   assert.equal(personalRuns("2026-12", S, SAMPLE_USERS, "u1"), 1);
   assert.equal(personalRuns("2027-01", S, SAMPLE_USERS), 0);
+  // 12월 6일 첫 훈련 기록은 개인 러닝 횟수에 넣지 않는다.
+  const first = { ...sub("s7"), userId: "u1", runDate: "2026-12-06" };
+  assert.equal(personalRuns("2026-12", [...S, first], SAMPLE_USERS, "u1"), 1);
 });
 
 test("숙제나 기록이 있는 날만 열린다", () => {
@@ -85,6 +88,7 @@ test("기록 이름과 이동 안내", () => {
   assert.equal(runLabel(sub("s2"), hw("w1d1")), "숙제");
   assert.equal(runLabel(sub("s22"), hw("w1d5")), "토요 훈련");
   assert.equal(runLabel(sub("s7"), undefined), "개인 러닝 · 5km");
+  assert.equal(runLabel({ ...sub("s2"), distanceKm: 8 }, hw("w1d1")), "숙제 · 8km");
   assert.equal(
     runLabel({ ...sub("s1"), runDate: "2026-12-14" }, hw("w1d1")),
     "지난주 화 숙제 대체",
@@ -167,4 +171,15 @@ test("날짜 화면 제목 아래 글자", () => {
   assert.equal(dayHeading(hw("w1d1")), `숙제: ${hw("w1d1").title}`);
   assert.equal(dayHeading(hw("w1d5")), `토요 훈련: ${hw("w1d5").title}`);
   assert.match(dayHeading(H.find((h) => h.kind === "race")), /^대회: /);
+});
+
+test('12월 6일 개인 러닝은 "첫 훈련"으로 보인다', () => {
+  const first = { ...sub("s7"), runDate: "2026-12-06", distanceKm: null };
+  assert.equal(runLabel(first, undefined), "첫 훈련");
+  assert.equal(
+    markText({ status: "personal", withPersonal: false, submission: first })?.main,
+    "첫 훈련",
+  );
+  // 다른 날 개인 러닝은 그대로
+  assert.equal(runLabel({ ...first, runDate: "2026-12-07" }, undefined), "개인 러닝");
 });

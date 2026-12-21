@@ -1,6 +1,6 @@
 import { dayIndex, dayName, mondayOf } from "./dates.ts";
 import type { Comment, Homework, Submission, User } from "./types.ts";
-import { ACHIEVEMENT_START_WEEK } from "./weeks.ts";
+import { ACHIEVEMENT_START_WEEK, COMMENT_WAIT_START_WEEK, weekOf } from "./weeks.ts";
 
 /**
  * 한 사람에게 숙제 하나가 어떤 상태인지 (위클리는 숙제 기준).
@@ -101,12 +101,33 @@ export function members(users: readonly User[]): User[] {
 }
 
 /** 코치 코멘트가 없는 숙제 기록. 멤버나 스탭 코멘트만 있어도 대기이고, 개인 러닝은 뺀다. */
+/**
+ * 12월 6일은 첫 훈련 날이라 지혜님 기록 하나를 예외로 둔다 (숙제 관리에는 없다).
+ * 그날의 개인 러닝은 "첫 훈련"으로 보이고, 개인 러닝 횟수에 넣지 않으며, 날짜를 바꿀 수 없다.
+ * 기록할 수 있는 첫날(RECORD_FIRST_DATE, 12월 7일)보다 앞이라 위클리, 달성률에는 원래 나오지 않는다.
+ */
+export const FIRST_TRAINING_DATE = "2026-12-06";
+
+export function isFirstTraining(s: Pick<Submission, "homeworkId" | "runDate">): boolean {
+  return s.homeworkId === null && s.runDate === FIRST_TRAINING_DATE;
+}
+
+/** 개인 러닝의 이름: 보통 "개인 러닝", 첫 훈련 날 기록은 "첫 훈련". */
+export function personalTitle(s: Pick<Submission, "homeworkId" | "runDate">): string {
+  return isFirstTraining(s) ? "첫 훈련" : "개인 러닝";
+}
+
 export function isAwaitingCoach(
   submission: Submission,
   comments: readonly Comment[],
   users: readonly User[],
+  homework: readonly Pick<Homework, "id" | "week">[],
 ): boolean {
   if (submission.homeworkId === null) return false;
+  // 숙제 주차로 판단한다: 1~2주차 숙제는 3주차 뒤에 대체해 올려도 대기가 아니다.
+  const week =
+    homework.find((h) => h.id === submission.homeworkId)?.week ?? weekOf(submission.runDate);
+  if (week < COMMENT_WAIT_START_WEEK) return false;
   const coachIds = new Set(users.filter((u) => u.role === "coach").map((u) => u.id));
   return !comments.some((c) => c.submissionId === submission.id && coachIds.has(c.authorId));
 }
@@ -122,4 +143,10 @@ export function completedOnLabel(homework: Homework, runDate: string): string {
   const diff = mondayOf(runDate).localeCompare(mondayOf(homework.date));
   const prefix = diff > 0 ? "다음 주 " : diff < 0 ? "지난주 " : "";
   return `${prefix}${dayName(runDate)}요일에 완료`;
+}
+
+/** 기록 설명 뒤에 거리를 붙인다: "숙제 · 8km", "개인 러닝 · 5km". 거리가 없으면 그대로. */
+export function withDistance(label: string, distanceKm: number | null): string {
+  if (distanceKm === null) return label;
+  return label ? `${label} · ${distanceKm}km` : `${distanceKm}km`;
 }

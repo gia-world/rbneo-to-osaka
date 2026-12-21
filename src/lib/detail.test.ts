@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { certifyDate, certifyLabel, homeworkDetail, longDate, sortComments } from "./detail.ts";
+import { addDays } from "./dates.ts";
 import { SAMPLE_COMMENTS, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import type { Comment, Role } from "./types.ts";
 
@@ -44,7 +45,19 @@ test("내 기록만 고칠 수 있다", () => {
 });
 
 test("코치에게는 대기 중인 기록을 맨 위에 모은다", () => {
-  const { records } = detail("w1d1", "coach");
+  // 예시 기록은 1주차라 2주 뒤(3주차)로 옮겨 본다. 2주차까지는 대기로 세지 않는다.
+  const { records } = homeworkDetail({
+    homework: { ...hw("w1d1"), week: 3, date: addDays(hw("w1d1").date, 14) },
+    viewer: user("coach"),
+    users: SAMPLE_USERS,
+    submissions: SAMPLE_SUBMISSIONS.map((s) => ({ ...s, runDate: addDays(s.runDate, 14) })),
+    comments: SAMPLE_COMMENTS,
+    today: "2026-12-26",
+  });
+  assert.equal(
+    detail("w1d1", "coach").records.some((r) => r.awaiting),
+    false,
+  );
   assert.deepEqual(
     records.map((r) => [r.user.id, r.awaiting]),
     [

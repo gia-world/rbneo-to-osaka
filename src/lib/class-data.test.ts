@@ -181,8 +181,8 @@ test("색을 고르지 않은 멤버는 현황표에 넣지 않고, 색 고르�
   // 빠진 멤버의 색은 다시 고를 수 있다.
   assert.deepEqual(
     colorChoices(rows, "new")
-      .filter((c) => c.taken)
-      .map((c) => c.color),
-    [1],
+      .filter((c) => c.takenBy)
+      .map((c) => [c.color, c.takenBy]),
+    [[1, "지혜"]],
   );
 });

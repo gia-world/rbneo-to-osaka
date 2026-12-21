@@ -1,4 +1,4 @@
-import { completedOnLabel, isAwaitingCoach, members } from "./homework.ts";
+import { completedOnLabel, isAwaitingCoach, members, withDistance } from "./homework.ts";
 import type { Comment, CommentAuthor, Homework, Photo, Submission, User } from "./types.ts";
 import { linkTo } from "./viewer.ts";
 import { weekOf } from "./weeks.ts";
@@ -93,11 +93,14 @@ export function homeworkDetail({
   const records = submissions
     .filter((s) => s.homeworkId === homework.id && order.has(s.userId))
     .map((s): RecordView => {
-      const awaiting = isCoach && isAwaitingCoach(s, comments, users);
+      const awaiting = isCoach && isAwaitingCoach(s, comments, users, [homework]);
       return {
         submission: s,
         user: team[order.get(s.userId)!],
-        note: s.runDate !== homework.date ? completedOnLabel(homework, s.runDate) : "",
+        note: withDistance(
+          s.runDate !== homework.date ? completedOnLabel(homework, s.runDate) : "",
+          s.distanceKm,
+        ),
         awaiting,
         canEdit: viewer.role === "member" && s.userId === viewer.id,
         photos: s.photos.filter((p) => p.url),

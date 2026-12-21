@@ -9,7 +9,7 @@ import { Icon } from "./Icon";
 const ARROW =
   "flex h-11 w-10 shrink-0 items-center justify-center rounded-inner disabled:text-line";
 
-/** 화살표로 한 주씩, 주차 이름을 누르면 12주 전체에서 고른다. */
+/** 화살표로 한 주씩, 주차 이름을 누르면 12주 전체에서 고른다. 숙제가 아직 없는 주엔 "숙제 준비 중". */
 export function WeekPicker({
   week,
   registeredWeeks,
@@ -69,7 +69,8 @@ export function WeekPicker({
                   <>
                     {weekStartShort(n)}
                     <br />
-                    {registeredWeeks.includes(n) ? "등록됨" : "비어 있음"}
+                    {/* 숙제가 있는 주엔 아무것도 붙이지 않는다. */}
+                    {registeredWeeks.includes(n) ? "\u00a0" : "숙제 준비 중"}
                   </>
                 }
                 className="min-h-19"

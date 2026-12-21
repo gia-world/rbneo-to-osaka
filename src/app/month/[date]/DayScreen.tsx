@@ -15,7 +15,7 @@ import { errorMessage } from "@/lib/db-errors";
 import { useFlash } from "@/lib/flash";
 import type { User } from "@/lib/types";
 import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
-import { linkTo } from "@/lib/viewer";
+import { canDownloadPhotos, linkTo } from "@/lib/viewer";
 
 export function DayScreen({
   date,
@@ -116,6 +116,7 @@ export function DayScreen({
         <p className="py-6 text-center text-sub">아직 올라온 기록이 없어요.</p>
       ) : (
         <RecordFeed
+          canDownloadPhotos={canDownloadPhotos(viewer.role)}
           records={day.records.map((r) => {
             const s = r.submission;
             const hw = s.homeworkId ? byId.get(s.homeworkId) : undefined;

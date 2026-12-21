@@ -8,7 +8,8 @@ import { PageShell } from "@/components/PageShell";
 import { Segment } from "@/components/Segment";
 import { StatusDot } from "@/components/StatusDot";
 import { WeekStepper } from "@/components/WeekStepper";
-import { addMonths, dayOfMonth, monthName } from "@/lib/dates";
+import { addMonths, dayOfMonth, isKeyDay, KEY_DAY_INDEXES, monthName } from "@/lib/dates";
+import { cx } from "@/lib/cx";
 import { members } from "@/lib/homework";
 import { defaultMonth, MONTHS, monthView } from "@/lib/monthly";
 import { useClassStore } from "@/lib/class-store";
@@ -141,8 +142,10 @@ export function MonthScreen({
 
       <div>
         <div aria-hidden="true" className="mb-1 grid grid-cols-7 text-center text-small text-sub">
-          {DAY_NAMES.map((d) => (
-            <span key={d}>{d}</span>
+          {DAY_NAMES.map((d, i) => (
+            <span key={d} className={cx(KEY_DAY_INDEXES.includes(i) && "font-bold text-ink")}>
+              {d}
+            </span>
           ))}
         </div>
         <div className="grid grid-cols-7 gap-[3px]">
@@ -156,6 +159,7 @@ export function MonthScreen({
                 label={cell.label}
                 isToday={cell.date === today}
                 isRace={cell.isRace}
+                isKeyDay={isKeyDay(cell.date)}
                 dots={
                   isAll
                     ? cell.marks.map(({ user, mark }) => ({

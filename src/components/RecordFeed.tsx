@@ -34,8 +34,10 @@ export function RecordFeed({
   records,
   onComment,
   onDeleteComment,
+  canDownloadPhotos = false,
 }: {
   records: readonly FeedRecord[];
+  canDownloadPhotos?: boolean;
   /** 저장하지 못하면 false. 쓰던 코멘트를 칸에 되돌린다. */
   onComment: (recordId: string, body: string) => Promise<boolean>;
   onDeleteComment: (commentId: string) => void;
@@ -70,7 +72,11 @@ export function RecordFeed({
             badge={record.awaiting && <Badge>코멘트 대기</Badge>}
             editHref={readOnly ? undefined : record.editHref}
           >
-            <PhotoTiles photos={record.photos} owner={record.name} />
+            <PhotoTiles
+              photos={record.photos}
+              owner={record.name}
+              canDownload={canDownloadPhotos}
+            />
             {record.memo && <RecordMemo>{record.memo}</RecordMemo>}
             {record.comments.length > 0 && (
               <div className="flex flex-col gap-1.5">

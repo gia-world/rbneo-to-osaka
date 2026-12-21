@@ -146,9 +146,11 @@ export function ClassStoreProvider({
             [`${name}.jpg`, full],
             [`${name}_t.jpg`, thumb],
           ] as const) {
-            const { error } = await supabase.storage
-              .from("photos")
-              .upload(path, blob, { contentType: blob.type || "image/jpeg" });
+            const { error } = await supabase.storage.from("photos").upload(path, blob, {
+              contentType: blob.type || "image/jpeg",
+              // 파일 이름이 매번 새로 생기므로 길게 캐시해도 안전하다.
+              cacheControl: "31536000",
+            });
             if (error) throw error;
             uploaded.push(path);
           }
