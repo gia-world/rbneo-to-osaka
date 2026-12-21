@@ -2,16 +2,18 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { AppLink } from "./LeaveGuard";
 
-type Variant = "primary" | "soft" | "text" | "danger";
+type Variant = "primary" | "soft" | "text" | "danger" | "kakao";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-accent font-bold text-white",
   soft: "bg-soft font-bold text-ink",
   text: "font-semibold text-sub",
   danger: "bg-danger font-bold text-white",
+  /** 카카오 로그인 버튼에만 */
+  kakao: "bg-kakao font-bold text-ink",
 };
 
-/** 앱의 모든 큰 버튼. danger는 삭제 확인 창에서만 쓴다. */
+/** 앱의 모든 큰 버튼. danger는 삭제 확인 창에서만, kakao는 가입 첫 화면에서만 쓴다. */
 export function Button({
   variant = "primary",
   full = false,

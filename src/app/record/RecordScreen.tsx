@@ -28,6 +28,7 @@ import {
   parseDistance,
   recordDays,
   recordToast,
+  raceRecordNote,
   swapMessage,
   type HomeworkChoices,
   type RecordDraft,
@@ -165,14 +166,19 @@ function RecordForm({
     submissions,
     editingId,
   });
-  const all = allChoices(choices);
+  // 대회 기록 올리기: 대회(2월 28일에 뛴 기록만)와 개인 러닝만 고른다. 다른 주 숙제와 달력은 없다.
+  const isRace = homework.some(
+    (hw) => hw.kind === "race" && hw.id === (editing?.homeworkId ?? prefill.homeworkId),
+  );
+  const thisWeek = isRace ? choices.thisWeek.filter((hw) => hw.kind === "race") : choices.thisWeek;
+  const all = isRace ? thisWeek : allChoices(choices);
   const selectedId =
     pickedId === NOT_HOMEWORK || all.some((hw) => hw.id === pickedId)
       ? pickedId!
-      : defaultHomeworkId(choices.thisWeek, runDate);
+      : defaultHomeworkId(thisWeek, runDate);
   const selected = all.find((hw) => hw.id === selectedId) ?? null;
   // "목록에 없나요?"에서 고른 다른 주 숙제는 원래 목록 맨 위에 고른 상태로 둔다.
-  const fromOtherWeek = selected && !choices.thisWeek.includes(selected) ? [selected] : [];
+  const fromOtherWeek = selected && !thisWeek.includes(selected) ? [selected] : [];
   const showNudge = nudged && !heartPhotos.length;
 
   const draft: RecordDraft = {
@@ -318,13 +324,15 @@ function RecordForm({
               </Chip>
             ))}
           </div>
-          <LinkButton
-            aria-haspopup="dialog"
-            onClick={() => setSheet("calendar")}
-            className="mt-0.5"
-          >
-            다른 날짜 고르기
-          </LinkButton>
+          {!isRace && (
+            <LinkButton
+              aria-haspopup="dialog"
+              onClick={() => setSheet("calendar")}
+              className="mt-0.5"
+            >
+              다른 날짜 고르기
+            </LinkButton>
+          )}
         </div>
 
         <div>
@@ -332,7 +340,7 @@ function RecordForm({
             label="어떤 숙제인가요?"
             options={[
               ...fromOtherWeek.map((hw) => option(hw)),
-              ...choices.thisWeek.map((hw) => option(hw)),
+              ...thisWeek.map((hw) => option(hw)),
               { value: NOT_HOMEWORK, label: "숙제 아님 (개인 러닝)" },
             ]}
             value={selectedId}
@@ -341,9 +349,13 @@ function RecordForm({
               setError("");
             }}
           />
-          <LinkButton aria-haspopup="dialog" onClick={() => setSheet("more")} className="mt-0.5">
-            목록에 없나요?
-          </LinkButton>
+          {isRace ? (
+            <p className="mx-1 mt-1.5 text-small text-sub">{raceRecordNote(runDate)}</p>
+          ) : (
+            <LinkButton aria-haspopup="dialog" onClick={() => setSheet("more")} className="mt-0.5">
+              목록에 없나요?
+            </LinkButton>
+          )}
         </div>
 
         <fieldset>

@@ -5,14 +5,15 @@ import { BackLink } from "@/components/BackLink";
 import { ButtonLink, TextLink } from "@/components/Button";
 import { FlashToast } from "@/components/FlashToast";
 import { KindBadge } from "@/components/KindBadge";
+import { Notice } from "@/components/Message";
 import { PageShell } from "@/components/PageShell";
 import { RecordFeed } from "@/components/RecordFeed";
-import { certifyLabel, feedRecord, homeworkDetail, longDate } from "@/lib/detail";
+import { certifyLabel, feedRecord, homeworkDetail, homeworkSubtitle, longDate } from "@/lib/detail";
 import { coachCommentsToSee } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import { dayIndex } from "@/lib/dates";
 import type { Homework, User } from "@/lib/types";
-import { seasonMode } from "@/lib/season";
+import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 
 export function DetailScreen({
@@ -101,12 +102,15 @@ function HomeworkDetailView({
             {homework.kind === "race" && <KindBadge kind="race" />}
           </p>
           <h1 className="text-page font-bold">{homework.title}</h1>
-          {homework.description && (
-            <p className="mt-1 text-small whitespace-pre-line text-sub">{homework.description}</p>
+          {homeworkSubtitle(homework) && (
+            <p className="mt-1 text-small whitespace-pre-line text-sub">
+              {homeworkSubtitle(homework)}
+            </p>
           )}
         </>
       }
     >
+      {seasonMode(today) === "readOnly" && <Notice>{READ_ONLY_NOTICE.detail}</Notice>}
       {isOpen && detail.certifyDate && (
         <ButtonLink
           full

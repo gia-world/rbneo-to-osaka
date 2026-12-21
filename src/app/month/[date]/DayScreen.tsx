@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BackLink } from "@/components/BackLink";
 import { TextLink } from "@/components/Button";
 import { FlashToast } from "@/components/FlashToast";
+import { Notice } from "@/components/Message";
 import { PageShell } from "@/components/PageShell";
 import { RecordFeed } from "@/components/RecordFeed";
 import { feedRecord, longDate } from "@/lib/detail";
@@ -11,7 +12,7 @@ import { dayHeading, dayRecords, isMonth, movedText } from "@/lib/monthly";
 import { coachCommentsToSee } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
-import { seasonMode } from "@/lib/season";
+import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 
 export function DayScreen({
@@ -105,6 +106,7 @@ export function DayScreen({
         </>
       }
     >
+      {seasonMode(today) === "readOnly" && <Notice>{READ_ONLY_NOTICE.detail}</Notice>}
       {day.records.length === 0 ? (
         <p className="py-6 text-center text-sub">아직 올라온 기록이 없어요.</p>
       ) : (

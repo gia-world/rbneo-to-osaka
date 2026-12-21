@@ -41,7 +41,7 @@ export function RecordFeed({
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  // 보기 전용이면 코멘트 쓰기·지우기와 기록 수정을 숨긴다.
+  // 보기 전용이면 기록 수정만 숨기고, 코멘트는 계속 쓰고 지울 수 있다.
   const readOnly = useIsReadOnly();
 
   useLeaveGuard(Object.values(drafts).some((d) => d.trim()));
@@ -78,22 +78,20 @@ export function RecordFeed({
                     key={c.id}
                     author={c.author}
                     body={c.body}
-                    onDelete={c.canDelete && !readOnly ? () => setDeletingId(c.id) : undefined}
+                    onDelete={c.canDelete ? () => setDeletingId(c.id) : undefined}
                   />
                 ))}
               </div>
             )}
-            {!readOnly && (
-              <CommentForm
-                label={`${record.name} 기록에 코멘트`}
-                value={drafts[record.id] ?? ""}
-                onChange={(value) => setDrafts({ ...drafts, [record.id]: value })}
-                onSubmit={(body) => {
-                  onComment(record.id, body);
-                  setDrafts({ ...drafts, [record.id]: "" });
-                }}
-              />
-            )}
+            <CommentForm
+              label={`${record.name} 기록에 코멘트`}
+              value={drafts[record.id] ?? ""}
+              onChange={(value) => setDrafts({ ...drafts, [record.id]: value })}
+              onSubmit={(body) => {
+                onComment(record.id, body);
+                setDrafts({ ...drafts, [record.id]: "" });
+              }}
+            />
           </RecordCard>
         ),
       )}

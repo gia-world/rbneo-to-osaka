@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { achievement, members } from "./homework.ts";
 import { isInviteOpen, joinWithInvite, MEMBER_LIMIT } from "./invite.ts";
-import { homeworkChoices } from "./record.ts";
+import { homeworkSubtitle } from "./detail.ts";
+import { homeworkChoices, raceRecordNote } from "./record.ts";
+import { weeklyCards, weeklyRateNote, weeklySummary } from "./weekly.ts";
 import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import { CLOSED_FROM, RACE_DATE, READ_ONLY_FROM, seasonMode } from "./season.ts";
 import { moveDay, weekDraft } from "./homework-admin.ts";
@@ -88,11 +90,53 @@ test("대회 날: 달성률에 넣지 않고, 다른 날로 대체하거나 옮�
   assert.deepEqual(moveDay(draft.days, 6, 5), draft.days);
 });
 
-test("대회 다음 날부터 3월 말까지 보기만 되고, 4월부터 닫힌다", () => {
-  assert.equal(READ_ONLY_FROM, "2027-03-01");
+test("3월 4일부터 3월 말까지 보기만 되고, 4월부터 닫힌다", () => {
+  assert.equal(READ_ONLY_FROM, "2027-03-04");
   assert.equal(CLOSED_FROM, "2027-04-01");
   assert.equal(seasonMode("2027-02-28"), "open");
-  assert.equal(seasonMode("2027-03-01"), "readOnly");
+  // 대회 기록을 늦게 올릴 수 있게 3월 3일까지는 열려 있다.
+  assert.equal(seasonMode("2027-03-03"), "open");
+  assert.equal(seasonMode("2027-03-04"), "readOnly");
   assert.equal(seasonMode("2027-03-31"), "readOnly");
   assert.equal(seasonMode("2027-04-01"), "closed");
+});
+
+test("대회 카드와 상세, 기록 올리기 안내", () => {
+  const race = SAMPLE_HOMEWORK.find((h) => h.kind === "race")!;
+  const coach = SAMPLE_USERS.find((u) => u.role === "coach")!;
+  const cards = weeklyCards({
+    viewer: coach,
+    users: SAMPLE_USERS,
+    homework: SAMPLE_HOMEWORK,
+    week: 12,
+    submissions: [],
+    comments: [],
+    today: "2027-02-28",
+  });
+  assert.equal(cards.find((c) => c.homeworkId === race.id)!.sub, "달성률에 넣지 않아요");
+  assert.equal(homeworkSubtitle(race), "기록과 코멘트는 남길 수 있고, 달성률에는 넣지 않아요.");
+  assert.equal(raceRecordNote("2027-02-28"), "대회 기록은 달성률에 넣지 않아요.");
+  assert.equal(
+    raceRecordNote("2027-02-27"),
+    "오사카 마라톤은 2월 28일에 뛴 기록으로만 올릴 수 있어요.",
+  );
+});
+
+test("스탭 위클리 1~2주차에는 언제부터 세는지 알려준다", () => {
+  const staff = SAMPLE_USERS.find((u) => u.role === "staff")!;
+  const data = {
+    viewer: staff,
+    users: SAMPLE_USERS,
+    homework: SAMPLE_HOMEWORK,
+    submissions: SAMPLE_SUBMISSIONS,
+    comments: [],
+    today: "2026-12-21",
+  };
+  assert.equal(
+    weeklyRateNote({ ...data, week: 1 }),
+    "1~2주차는 달성률에 넣지 않아요. 3주차(12월 21일)부터 세요.",
+  );
+  assert.equal(weeklySummary({ ...data, week: 2 }).value, "–");
+  assert.equal(weeklyRateNote({ ...data, week: 3 }), null);
+  assert.equal(weeklyRateNote({ ...data, week: 1, viewer: SAMPLE_USERS[0] }), null);
 });

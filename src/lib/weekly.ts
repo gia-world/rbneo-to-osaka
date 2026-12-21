@@ -1,5 +1,6 @@
 import { dayName, dayOfMonth } from "./dates.ts";
 import { newCoachComments } from "./mine.ts";
+import { ACHIEVEMENT_START_WEEK, dateOf } from "./weeks.ts";
 import {
   completedOnLabel,
   homeworkState,
@@ -91,7 +92,8 @@ function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" 
     case "missed":
       return { status: "아직 안 올림", statusTone: "ink" };
     case "pending": {
-      const status = hw.date === today ? "오늘" : "";
+      // 대회 카드는 올렸을 때 "완료"만 보여준다.
+      const status = hw.date === today && hw.kind !== "race" ? "오늘" : "";
       return { status, statusTone: "accent" };
     }
   }
@@ -114,7 +116,10 @@ export function weeklyCards(data: WeeklyData): DayCardView[] {
     dayName: dayName(hw.date),
     dayNumber: dayOfMonth(hw.date),
     title: hw.title,
-    sub: [hw.description.split("\n")[0], hw.edited ? "수정됨" : ""].filter(Boolean).join(" · "),
+    sub:
+      hw.kind === "race"
+        ? "달성률에 넣지 않아요"
+        : [hw.description.split("\n")[0], hw.edited ? "수정됨" : ""].filter(Boolean).join(" · "),
     // "선택"은 누르는 것처럼 보이지 않게 훈련명 옆 회색 뱃지로 둔다.
     badge: hw.kind === "race" || hw.kind === "optional" ? hw.kind : null,
     tone: hw.date === today ? "today" : hw.kind === "rest" ? "rest" : "plain",
@@ -173,4 +178,15 @@ export function otherWeeksAwaiting(data: WeeklyData): { week: number; count: num
     counts.set(week, (counts.get(week) ?? 0) + 1);
   }
   return [...counts].sort(([a], [b]) => a - b).map(([week, count]) => ({ week, count }));
+}
+
+/** 스탭 위클리: 달성률을 세기 전 주차(1~2주차)에는 "–"와 함께 언제부터 세는지 알려준다. */
+export function weeklyRateNote(
+  data: WeeklyData,
+  startWeek = ACHIEVEMENT_START_WEEK,
+): string | null {
+  if (data.viewer.role !== "staff" || data.week >= startWeek) return null;
+  const [, month, day] = dateOf(startWeek, 0).split("-").map(Number);
+  const before = startWeek === 2 ? "1주차는" : `1~${startWeek - 1}주차는`;
+  return `${before} 달성률에 넣지 않아요. ${startWeek}주차(${month}월 ${day}일)부터 세요.`;
 }

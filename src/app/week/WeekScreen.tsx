@@ -8,15 +8,22 @@ import { KindBadge } from "@/components/KindBadge";
 import { FlashToast } from "@/components/FlashToast";
 import { MemberLegend } from "@/components/MemberLegend";
 import { Notice } from "@/components/Message";
+import { NewDot } from "@/components/NewDot";
 import { PageShell } from "@/components/PageShell";
 import { Stat } from "@/components/Stat";
 import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
-import { seasonMode } from "@/lib/season";
+import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
-import { memberLegend, otherWeeksAwaiting, weeklyCards, weeklySummary } from "@/lib/weekly";
+import {
+  memberLegend,
+  otherWeeksAwaiting,
+  weeklyCards,
+  weeklyRateNote,
+  weeklySummary,
+} from "@/lib/weekly";
 
 export function WeekScreen({
   viewer,
@@ -51,6 +58,7 @@ export function WeekScreen({
   };
   const cards = weeklyCards(data);
   const summary = weeklySummary(data);
+  const rateNote = weeklyRateNote(data);
   const others = viewer.role === "coach" ? otherWeeksAwaiting(data) : [];
   const goal = weeks.find((w) => w.week === week)?.goal;
   const registeredWeeks = [...new Set(homework.map((h) => h.week))];
@@ -76,6 +84,7 @@ export function WeekScreen({
         </>
       }
     >
+      {seasonMode(today) === "readOnly" && <Notice>{READ_ONLY_NOTICE.week}</Notice>}
       {others.length > 0 && (
         <Notice
           action={
@@ -94,6 +103,7 @@ export function WeekScreen({
 
       {cards.length > 0 ? (
         <div className="flex flex-col gap-2">
+          {rateNote && <p className="mx-1 text-small text-sub">{rateNote}</p>}
           <MemberLegend members={memberLegend(users)} />
           {cards.map((card) => (
             <DayCard
@@ -103,11 +113,18 @@ export function WeekScreen({
               dayNumber={card.dayNumber}
               title={card.title}
               badge={card.badge && <KindBadge kind={card.badge} />}
-              aside={card.status}
+              aside={
+                (card.status || card.isNew) && (
+                  // 새 코치 코멘트 점은 상태 글자 옆에 둔다.
+                  <span className="flex items-center gap-1.5">
+                    {card.status}
+                    {card.isNew && <NewDot />}
+                  </span>
+                )
+              }
               asideTone={card.statusTone}
               sub={card.sub}
               tone={card.tone}
-              isNew={card.isNew}
             >
               {card.dots && (
                 <span className="mt-2 flex gap-1.5">

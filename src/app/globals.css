@@ -16,6 +16,8 @@
   --color-white: #ffffff;
   --color-accent: #1463ff;
   --color-danger: #d92d20;
+  /* 카카오 로그인 버튼에만 쓴다 (카카오 디자인 가이드의 버튼 색). */
+  --color-kakao: #fee500;
   /* 사람을 구분할 때만 쓴다. 버튼이나 상태에는 쓰지 않는다. */
   --color-m1: #6ec6ff;
   --color-m2: #ff9448;

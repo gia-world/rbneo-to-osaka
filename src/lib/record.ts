@@ -214,3 +214,10 @@ export function isDraftChanged(draft: RecordDraft, initial: RecordDraft): boolea
     return draft[key] !== initial[key];
   });
 }
+
+/** 대회 기록 올리기의 목록 아래 안내. 대회는 그날 뛴 기록으로만 올린다. */
+export function raceRecordNote(runDate: string, raceDate = dateOf(TOTAL_WEEKS, 6)): string {
+  if (runDate === raceDate) return "대회 기록은 달성률에 넣지 않아요.";
+  const [, month, day] = raceDate.split("-").map(Number);
+  return `오사카 마라톤은 ${month}월 ${day}일에 뛴 기록으로만 올릴 수 있어요.`;
+}

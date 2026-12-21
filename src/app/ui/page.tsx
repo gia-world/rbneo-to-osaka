@@ -13,6 +13,7 @@ import { DayCard } from "@/components/DayCard";
 import { DayEditor } from "@/components/DayEditor";
 import { Input, Textarea } from "@/components/Field";
 import { KindBadge } from "@/components/KindBadge";
+import { IntroScreen } from "@/components/IntroScreen";
 import { MemberLegend } from "@/components/MemberLegend";
 import { MemberRate } from "@/components/MemberRate";
 import { MonthCell } from "@/components/MonthCell";
@@ -367,6 +368,21 @@ export default function UiPage() {
           onChange={() => {}}
           onMove={() => {}}
         />
+      </Section>
+
+      <Section title="IntroScreen">
+        <div className="flex h-96 overflow-hidden rounded-card border border-hair">
+          <IntroScreen
+            title="멤버 자리가 다 찼어요"
+            body="이 클래스는 멤버 6명이 모두 모였어요."
+            note="코치나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요."
+            action={
+              <Button full variant="kakao">
+                카카오로 시작하기
+              </Button>
+            }
+          />
+        </div>
       </Section>
 
       <Section title="NewDot · StatRow">

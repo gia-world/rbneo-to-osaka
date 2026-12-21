@@ -148,3 +148,10 @@ export function feedRecord(record: RecordView, query: string) {
     editHref: record.canEdit ? linkTo("/record", query, { edit: s.id }) : undefined,
   };
 }
+
+/** 숙제 상세 제목 아래 글자. 대회는 설명 대신 달성률 안내. */
+export function homeworkSubtitle(homework: Homework): string {
+  return homework.kind === "race"
+    ? "기록과 코멘트는 남길 수 있고, 달성률에는 넣지 않아요."
+    : homework.description;
+}
