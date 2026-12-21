@@ -17,6 +17,14 @@ export function recordDays(week: number, today: string): RecordDay[] {
   });
 }
 
+/** 날짜 고르기에서 점을 찍을 날: 내가 이미 기록을 올린 날(뛴 날짜). 받아 둔 기록만 쓴다. */
+export function recordedDates(
+  submissions: readonly Pick<Submission, "userId" | "runDate">[],
+  userId: string,
+): Set<string> {
+  return new Set(submissions.filter((s) => s.userId === userId).map((s) => s.runDate));
+}
+
 /** 기록할 수 있는 첫날: 훈련이 시작된 1주차 월요일 (2026-12-07). */
 export const RECORD_FIRST_DATE = dateOf(1, 0);
 

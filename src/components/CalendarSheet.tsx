@@ -4,7 +4,7 @@ import { useState } from "react";
 import { addMonths, dayOfMonth, monthGrid, monthName } from "@/lib/dates";
 import { DAY_NAMES } from "@/lib/weeks";
 import { BottomSheet } from "./BottomSheet";
-import { Chip } from "./Chip";
+import { Chip, MarkedLegend } from "./Chip";
 import { WeekStepper } from "./WeekStepper";
 
 /**
@@ -16,6 +16,7 @@ export function CalendarSheet({
   min,
   max,
   note,
+  marked,
   onPick,
   onClose,
 }: {
@@ -24,6 +25,8 @@ export function CalendarSheet({
   max: string;
   /** 달력 아래 안내 */
   note?: string;
+  /** 점을 찍을 날짜 (기록 올리기: 이미 기록을 올린 날) */
+  marked?: ReadonlySet<string>;
   onPick: (date: string) => void;
   onClose: () => void;
 }) {
@@ -57,8 +60,9 @@ export function CalendarSheet({
               <Chip
                 key={date}
                 selected={date === value}
+                marked={marked?.has(date)}
                 disabled={date < min || date > max}
-                aria-label={`${monthName(month)} ${dayOfMonth(date)}일`}
+                aria-label={`${monthName(month)} ${dayOfMonth(date)}일${marked?.has(date) ? ", 기록 있음" : ""}`}
                 onClick={() => onPick(date)}
                 className="num text-[1.25rem]"
               >
@@ -69,7 +73,8 @@ export function CalendarSheet({
             ),
           )}
       </div>
-      {note && <p className="mt-3.5 text-small text-sub">{note}</p>}
+      {marked && <MarkedLegend className="mt-3" />}
+      {note && <p className="mt-2 text-small text-sub">{note}</p>}
     </BottomSheet>
   );
 }
