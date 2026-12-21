@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Button, LinkButton } from "@/components/Button";
 import { CalendarSheet } from "@/components/CalendarSheet";
-import { Chip } from "@/components/Chip";
+import { Chip, MarkedLegend } from "@/components/Chip";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { Input, Textarea } from "@/components/Field";
 import { useLeaveGuard } from "@/components/LeaveGuard";
@@ -34,6 +34,7 @@ import {
   raceRecordNote,
   swapMessage,
   type HomeworkChoices,
+  recordedDates,
   type RecordDraft,
 } from "@/lib/record";
 import { useClassStore, type DraftPhoto } from "@/lib/class-store";
@@ -170,6 +171,8 @@ function RecordForm({
   const [memo, setMemo] = useState(initial.memo);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<"calendar" | "more" | "delete" | null>(null);
+  // 이미 받아 둔 내 기록으로 점을 찍는다 (따로 읽지 않는다).
+  const recorded = useMemo(() => recordedDates(submissions, viewer.id), [submissions, viewer.id]);
 
   const choices = homeworkChoices({
     userId: viewer.id,
@@ -343,6 +346,7 @@ function RecordForm({
                   key={day.date}
                   selected={day.date === runDate}
                   caption={day.dayName}
+                  marked={recorded.has(day.date)}
                   disabled={day.isFuture || day.date < RECORD_FIRST_DATE}
                   onClick={() => pickDate(day.date)}
                 >
@@ -350,6 +354,9 @@ function RecordForm({
                 </Chip>
               ))}
             </div>
+            {recordDays(weekOf(runDate), today).some((day) => recorded.has(day.date)) && (
+              <MarkedLegend className="mt-2" />
+            )}
             {!isRace && (
               <LinkButton
                 aria-haspopup="dialog"
@@ -451,6 +458,7 @@ function RecordForm({
             min={RECORD_FIRST_DATE}
             max={today}
             note="훈련이 시작된 12월 7일부터 오늘까지 고를 수 있어요."
+            marked={recorded}
             onClose={() => setSheet(null)}
             onPick={(date) => {
               pickDate(date);

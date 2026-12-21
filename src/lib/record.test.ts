@@ -16,6 +16,7 @@ import {
   rpeWord,
   swapMessage,
   type RecordDraft,
+  recordedDates,
 } from "./record.ts";
 import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS } from "./sample.ts";
 
@@ -210,4 +211,15 @@ test("저장한 뒤: 새 기록은 그 주 위클리, 수정은 그 기록 상�
     afterSaveHref({ editing: true, homework: null, runDate: "2026-12-10", query: "" }),
     "/month/2026-12-10",
   );
+});
+
+test("날짜 고르기의 점: 내가 기록을 올린 날(뛴 날짜)만", () => {
+  const subs = [
+    { userId: "u1", runDate: "2026-12-08" },
+    { userId: "u1", runDate: "2026-12-08" },
+    { userId: "u1", runDate: "2026-12-10" },
+    { userId: "u2", runDate: "2026-12-09" },
+  ];
+  assert.deepEqual([...recordedDates(subs, "u1")].sort(), ["2026-12-08", "2026-12-10"]);
+  assert.equal(recordedDates(subs, "u9").size, 0);
 });

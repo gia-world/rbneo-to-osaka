@@ -5,7 +5,7 @@ import { Button, ButtonLink, LinkButton, TextLink } from "@/components/Button";
 import { CalendarSheet } from "@/components/CalendarSheet";
 import { ColorPicker } from "@/components/ColorPicker";
 import { Card } from "@/components/Card";
-import { Chip } from "@/components/Chip";
+import { Chip, MarkedLegend } from "@/components/Chip";
 import { BackLink } from "@/components/BackLink";
 import { Badge } from "@/components/Badge";
 import { Comment, CommentForm } from "@/components/Comment";
@@ -206,6 +206,7 @@ export function UiGallery() {
               key={name}
               selected={day === i}
               caption={name}
+              marked={i === 0 || i === 2}
               disabled={i === 6}
               onClick={() => setDay(i)}
             >
@@ -213,6 +214,7 @@ export function UiGallery() {
             </Chip>
           ))}
         </div>
+        <MarkedLegend />
         <div className="grid grid-cols-5 gap-1.5">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
             <Chip
@@ -260,6 +262,7 @@ export function UiGallery() {
             min="2026-12-07"
             max="2027-01-15"
             note="훈련이 시작된 12월 7일부터 오늘까지 고를 수 있어요."
+            marked={new Set(["2026-12-08", "2026-12-10", "2026-12-12"])}
             onClose={() => setIsCalendarOpen(false)}
             onPick={(date) => {
               setCalendarDate(date);
