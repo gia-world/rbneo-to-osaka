@@ -53,7 +53,7 @@ export function WeekScreen({
         <>
           <h1 className="sr-only">위클리</h1>
           <p className="flex min-h-11 items-center text-small text-sub">
-            <span className="num text-title">RB-NEO</span>&nbsp;· 오사카 마라톤 2027
+            <span className="num text-title">MIZUNO RB-NEO</span>&nbsp;· 오사카 마라톤 2027
           </p>
           <div className="mt-0.5 flex items-end justify-between">
             <div className="-ml-3">

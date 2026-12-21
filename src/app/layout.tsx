@@ -7,8 +7,8 @@ import { LeaveGuardProvider } from "@/components/LeaveGuard";
 import { SampleStoreProvider } from "@/lib/sample-store";
 
 export const metadata: Metadata = {
-  title: "러닝클래스 숙제 인증 보드",
-  description: "러닝클래스 숙제를 함께 확인하고 인증해요",
+  title: "훈련 인증 보드",
+  description: "MIZUNO RB-NEO 러닝클래스의 훈련과 숙제를 함께 확인하고 인증해요",
   robots: { index: false, follow: false },
 };
 
