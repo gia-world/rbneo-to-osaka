@@ -25,7 +25,7 @@ import {
   SAMPLE_WEEKS,
 } from "./sample";
 import { READ_ONLY_FROM } from "./season";
-import { createClient, getAuthUser } from "./supabase/server";
+import { createClient, getAuthUserId } from "./supabase/server";
 import type { User } from "./types";
 import { resolveViewer } from "./viewer";
 import { ACHIEVEMENT_START_WEEK } from "./weeks";
@@ -50,9 +50,9 @@ const PHOTO_URL_CACHE_SECONDS = 24 * 60 * 60;
  * - 로그인 전: 개발 중에는 예시 데이터로 보여주고 (?as=, ?today=로 확인), 배포에서는 /join 안내로 보낸다.
  */
 export async function loadClass(params: SearchParams): Promise<LoadedClass> {
-  const user = process.env.NEXT_PUBLIC_SUPABASE_URL ? await getAuthUser() : null;
+  const userId = process.env.NEXT_PUBLIC_SUPABASE_URL ? await getAuthUserId() : null;
 
-  if (!user) {
+  if (!userId) {
     if (process.env.NODE_ENV === "production") redirect("/join");
     return { ...resolveViewer(params, SAMPLE_USERS), data: sampleData() };
   }
@@ -72,10 +72,10 @@ export async function loadClass(params: SearchParams): Promise<LoadedClass> {
   );
   if (failed?.error) throw new Error(`클래스 데이터를 읽지 못했어요: ${failed.error.message}`);
 
-  const me = profiles.data!.find((p) => p.id === user.id);
+  const me = profiles.data!.find((p) => p.id === userId);
   if (me && needsColor(me)) redirect("/join/color");
   const users = toUsers(profiles.data!);
-  const viewer = users.find((u) => u.id === user.id);
+  const viewer = users.find((u) => u.id === userId);
   if (!viewer || !settings.data) redirect("/join");
 
   const urls = await signPhotoUrls(supabase, photoPaths(photos.data!));

@@ -61,6 +61,22 @@ const StoreContext = createContext<Store | null>(null);
 /** 예시 데이터에서 바꾼 내용. 화면을 옮겨도 남도록 모듈에 둔다 (새로고침하면 사라진다). */
 let sampleMemory: ClassData | null = null;
 
+/**
+ * 이 탭에서 읽음으로 바꾼 코멘트 id. 화면을 오갈 때 잠깐 다시 쓰는 화면(staleTimes)에도
+ * 지운 점이 다시 나오지 않게 서버 데이터에 더한다 (새로고침하면 서버 값만 남는다).
+ */
+const seenMemory = { comments: new Set<string>(), replies: new Set<string>() };
+
+function withSeenMemory(data: ClassData): ClassData {
+  const comments = seenMemory.comments.size
+    ? [...new Set([...data.seenComments, ...seenMemory.comments])]
+    : data.seenComments;
+  const replies = seenMemory.replies.size
+    ? [...new Set([...data.seenReplies, ...seenMemory.replies])]
+    : data.seenReplies;
+  return { ...data, seenComments: comments, seenReplies: replies };
+}
+
 export function ClassStoreProvider({
   data,
   viewerId,
@@ -72,12 +88,14 @@ export function ClassStoreProvider({
 }) {
   const router = useRouter();
   const isSample = data.source === "sample";
-  const [state, setState] = useState<ClassData>(() => (isSample && sampleMemory) || data);
+  const [state, setState] = useState<ClassData>(
+    () => (isSample && sampleMemory) || withSeenMemory(data),
+  );
   // 서버에서 새로 읽은 데이터가 오면 그대로 따른다.
   const [loaded, setLoaded] = useState(data);
   if (!isSample && data !== loaded) {
     setLoaded(data);
-    setState(data);
+    setState(withSeenMemory(data));
   }
 
   useEffect(() => {
@@ -258,6 +276,7 @@ export function ClassStoreProvider({
     (ids: readonly string[]) => {
       const fresh = ids.filter((id) => !state.seenComments.includes(id));
       if (!fresh.length) return;
+      for (const id of fresh) seenMemory.comments.add(id);
       update((s) => ({ seenComments: [...s.seenComments, ...fresh] }));
       if (isSample) return;
       const submissionIds = new Set(
@@ -277,6 +296,7 @@ export function ClassStoreProvider({
       const ids = repliesSeenBy(submissionIds, state.comments);
       const fresh = ids.filter((id) => !state.seenReplies.includes(id));
       if (!fresh.length) return;
+      for (const id of fresh) seenMemory.replies.add(id);
       update((s) => ({ seenReplies: [...s.seenReplies, ...fresh] }));
       if (isSample) return;
       const unseen = [

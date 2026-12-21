@@ -80,6 +80,13 @@
     outline-offset: 2px;
   }
 
+  /* 글자 입력칸은 누르면 커서가 보이니 테두리를 따로 그리지 않는다. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]):focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+  }
+
   /* 창이 열릴 때 초점은 창 자체에 둔다 (BottomSheet). 창에는 테두리를 그리지 않는다. */
   dialog:focus-visible {
     outline: none;

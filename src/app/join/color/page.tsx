@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { IntroScreen } from "@/components/IntroScreen";
 import { colorChoices, needsColor } from "@/lib/class-data";
 import { SAMPLE_USERS } from "@/lib/sample";
-import { createClient, getAuthUser } from "@/lib/supabase/server";
+import { createClient, getAuthUserId } from "@/lib/supabase/server";
 import { ColorForm } from "./ColorForm";
 
 /**
@@ -10,9 +10,9 @@ import { ColorForm } from "./ColorForm";
  * 색이 비어 있는 멤버는 위클리 대신 여기로 온다. 개발 중 로그인 전에는 예시로 보여준다.
  */
 export default async function ColorPage() {
-  const user = process.env.NEXT_PUBLIC_SUPABASE_URL ? await getAuthUser() : null;
+  const userId = process.env.NEXT_PUBLIC_SUPABASE_URL ? await getAuthUserId() : null;
 
-  if (!user) {
+  if (!userId) {
     if (process.env.NODE_ENV === "production") redirect("/join");
     // 예시: 3번 색 멤버가 빠진 자리
     const rows = SAMPLE_USERS.filter((u) => u.id !== "u3").map((u) => ({
@@ -29,10 +29,10 @@ export default async function ColorPage() {
   const { data: profiles } = await supabase
     .from("profiles")
     .select("id, name, role, color, status");
-  const me = profiles?.find((p) => p.id === user.id);
+  const me = profiles?.find((p) => p.id === userId);
   if (!me) redirect("/join");
   if (!needsColor(me)) redirect("/week");
-  return <Screen choices={colorChoices(profiles!, user.id)} preview={false} />;
+  return <Screen choices={colorChoices(profiles!, userId)} preview={false} />;
 }
 
 function Screen(props: { choices: ReturnType<typeof colorChoices>; preview: boolean }) {

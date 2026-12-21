@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // getClaims()는 세션이 끝나 가면 새로 고치고, 비대칭 서명 키면 Auth 서버를 거치지 않는다.
+  await supabase.auth.getClaims();
   return response;
 }
 
