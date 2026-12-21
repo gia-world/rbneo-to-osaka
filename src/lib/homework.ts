@@ -1,6 +1,6 @@
 import { dayIndex, dayName, mondayOf } from "./dates.ts";
 import type { Comment, Homework, Submission, User } from "./types.ts";
-import { ACHIEVEMENT_START_WEEK } from "./weeks.ts";
+import { ACHIEVEMENT_START_WEEK, COMMENT_WAIT_START_WEEK, weekOf } from "./weeks.ts";
 
 /**
  * 한 사람에게 숙제 하나가 어떤 상태인지 (위클리는 숙제 기준).
@@ -107,6 +107,7 @@ export function isAwaitingCoach(
   users: readonly User[],
 ): boolean {
   if (submission.homeworkId === null) return false;
+  if (weekOf(submission.runDate) < COMMENT_WAIT_START_WEEK) return false;
   const coachIds = new Set(users.filter((u) => u.role === "coach").map((u) => u.id));
   return !comments.some((c) => c.submissionId === submission.id && coachIds.has(c.authorId));
 }

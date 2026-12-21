@@ -27,7 +27,7 @@ export function ColorForm({
   function submit() {
     if (!color) return;
     const done = () => {
-      setFlash("색을 정했어요. 함께 달려요!");
+      setFlash("컬러를 정했어요. 함께 달려요!");
       router.push("/week");
     };
     if (preview) return done();

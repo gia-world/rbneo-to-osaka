@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { addDays } from "./dates.ts";
 import { SAMPLE_COMMENTS, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import type { Role } from "./types.ts";
 import {
@@ -21,6 +22,15 @@ function data(role: Role, week = 1, today = "2026-12-12"): WeeklyData {
     submissions: SAMPLE_SUBMISSIONS,
     comments: SAMPLE_COMMENTS,
     today,
+  };
+}
+
+/** 예시 기록은 1~2주차라 코멘트 대기로 세지 않는다. 같은 기록을 2주 뒤(3~4주차)로 옮겨 본다. */
+function later(role: Role, week = 3, today = "2026-12-26"): WeeklyData {
+  return {
+    ...data(role, week, today),
+    homework: SAMPLE_HOMEWORK.map((h) => ({ ...h, week: h.week + 2, date: addDays(h.date, 14) })),
+    submissions: SAMPLE_SUBMISSIONS.map((s) => ({ ...s, runDate: addDays(s.runDate, 14) })),
   };
 }
 
@@ -92,13 +102,16 @@ test("멤버 헤더: 그 주 필수 숙제 중 완료한 수 (미리 한 숙제�
 });
 
 test("코치 헤더는 모든 주차의 코멘트 대기, 다른 주의 대기는 따로 알려준다", () => {
-  assert.deepEqual(weeklySummary(data("coach")), { value: "35", label: "코멘트 대기" });
-  assert.deepEqual(weeklySummary(data("coach", 5)), { value: "35", label: "코멘트 대기" });
-  assert.deepEqual(otherWeeksAwaiting(data("coach")), [{ week: 2, count: 18 }]);
-  assert.deepEqual(otherWeeksAwaiting(data("coach", 3)), [
-    { week: 1, count: 17 },
-    { week: 2, count: 18 },
+  assert.deepEqual(weeklySummary(later("coach")), { value: "35", label: "코멘트 대기" });
+  assert.deepEqual(weeklySummary(later("coach", 7)), { value: "35", label: "코멘트 대기" });
+  assert.deepEqual(otherWeeksAwaiting(later("coach")), [{ week: 4, count: 18 }]);
+  assert.deepEqual(otherWeeksAwaiting(later("coach", 5)), [
+    { week: 3, count: 17 },
+    { week: 4, count: 18 },
   ]);
+  // 1~2주차 기록은 앱이 생기기 전이라 세지 않는다.
+  assert.deepEqual(weeklySummary(data("coach")), { value: "0", label: "코멘트 대기" });
+  assert.deepEqual(otherWeeksAwaiting(data("coach", 3)), []);
 });
 
 test("스탭 헤더는 그 주 팀 달성률, 시작 주차 전에는 세지 않는다", () => {
@@ -127,11 +140,13 @@ test("멤버 색 안내는 현황표와 같은 순서로 멤버만", () => {
 
 test("코치 카드에는 숙제 기록의 코멘트 대기 수, 스탭 카드에는 완료 인원", () => {
   // 화요일: 6명 중 코치 코멘트가 없는 기록 3개
-  assert.equal(card(weeklyCards(data("coach")), 8).status, "코멘트 대기 3");
+  assert.equal(card(weeklyCards(later("coach")), 22).status, "코멘트 대기 3");
   // 월요일 개인 러닝은 세지 않는다
-  assert.equal(card(weeklyCards(data("coach")), 7).status, "");
+  assert.equal(card(weeklyCards(later("coach")), 21).status, "");
   // 금요일: 지혜는 코치 코멘트를 받았고, 멤버 3과 멤버 5는 올리지 않았다
-  assert.equal(card(weeklyCards(data("coach")), 11).status, "코멘트 대기 3");
+  assert.equal(card(weeklyCards(later("coach")), 25).status, "코멘트 대기 3");
+  // 2주차까지는 대기로 표시하지 않는다.
+  assert.equal(card(weeklyCards(data("coach")), 8).status, "");
   assert.equal(card(weeklyCards(data("staff")), 11).status, "4명 완료");
   assert.equal(card(weeklyCards(data("staff")), 7).status, "");
 });

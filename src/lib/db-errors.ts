@@ -19,8 +19,8 @@ const MESSAGES: Record<string, string> = {
   coach_only: "숙제는 코치님만 등록할 수 있어요.",
   date_outside_week: "같은 주 안에서만 요일을 옮길 수 있어요.",
   homework_not_in_week: "같은 주 안에서만 요일을 옮길 수 있어요.",
-  color_taken: "방금 다른 멤버가 이 색을 골랐어요. 남은 색 중에서 골라 주세요.",
-  color_already_chosen: "이미 색을 골랐어요.",
+  color_taken: "방금 다른 멤버가 이 컬러를 골랐어요. 남은 컬러 중에서 골라 주세요.",
+  color_already_chosen: "이미 컬러를 골랐어요.",
 };
 
 /** 같은 숙제를 두 번 올렸을 때 (submissions_one_per_homework) */
