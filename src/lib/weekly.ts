@@ -33,6 +33,8 @@ export type WeeklyData = {
   today: string;
   /** 열어 본 코치 코멘트 id. 없으면 새 코멘트 점을 두지 않는다. */
   seen?: ReadonlySet<string>;
+  /** 달성률을 세기 시작하는 주 (DB의 app_settings). 없으면 ACHIEVEMENT_START_WEEK. */
+  startWeek?: number;
 };
 
 export type MemberDot = { userId: string; name: string; color: MemberColor; status: DotStatus };
@@ -156,7 +158,7 @@ export function weeklySummary(data: WeeklyData): { value: string; label: string 
   const homework = weekHomework(data);
 
   if (viewer.role === "staff") {
-    const rate = percent(teamAchievement(users, homework, submissions, today));
+    const rate = percent(teamAchievement(users, homework, submissions, today, data.startWeek));
     return { value: rate === null ? "–" : `${rate}%`, label: "팀 달성률" };
   }
 
@@ -183,7 +185,7 @@ export function otherWeeksAwaiting(data: WeeklyData): { week: number; count: num
 /** 스탭 위클리: 달성률을 세기 전 주차(1~2주차)에는 "–"와 함께 언제부터 세는지 알려준다. */
 export function weeklyRateNote(
   data: WeeklyData,
-  startWeek = ACHIEVEMENT_START_WEEK,
+  startWeek = data.startWeek ?? ACHIEVEMENT_START_WEEK,
 ): string | null {
   if (data.viewer.role !== "staff" || data.week >= startWeek) return null;
   const [, month, day] = dateOf(startWeek, 0).split("-").map(Number);

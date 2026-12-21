@@ -89,7 +89,6 @@ export const SAMPLE_HOMEWORK: readonly Homework[] = Object.entries(PLANS).flatMa
     description,
     kind,
     edited: false,
-    wasRequired: false,
   })),
 );
 
@@ -205,6 +204,9 @@ export const SAMPLE_SUBMISSIONS: readonly Submission[] = SEEDS.map((seed, i) => 
       // 상세 심박은 몇 명만 올렸다.
       ...(i % 3 === 0 ? [] : [{ kind: "heart" as const, url: "/sample/heart.svg" }]),
     ],
+    countsAsRequired: seed.homework
+      ? SAMPLE_HOMEWORK.find((h) => h.id === hw(...seed.homework!))?.kind === "required"
+      : false,
     createdAt: at(runDate),
   };
 });

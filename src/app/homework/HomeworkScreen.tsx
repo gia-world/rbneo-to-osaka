@@ -25,7 +25,9 @@ import {
   weekDraft,
   type WeekDraft,
 } from "@/lib/homework-admin";
-import { useSampleStore } from "@/lib/sample-store";
+import { useClassStore } from "@/lib/class-store";
+import { errorMessage } from "@/lib/db-errors";
+import { useFlash } from "@/lib/flash";
 import type { User } from "@/lib/types";
 import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
@@ -51,7 +53,7 @@ export function HomeworkScreen({
   /** 숙제 상세의 "숙제 수정"으로 들어오면 그 요일을 펼쳐 둔다. */
   openDay: number | null;
 }) {
-  const { homework } = useSampleStore();
+  const { homework, settings } = useClassStore();
   const [week, setWeek] = useState(() => initialWeek ?? defaultAdminWeek(homework));
   const [pendingWeek, setPendingWeek] = useState<number | null>(null);
   const isDirty = useRef(false);
@@ -63,9 +65,14 @@ export function HomeworkScreen({
     </>
   );
 
-  if (viewer.role !== "coach" || seasonMode(today) !== "open") {
+  if (viewer.role !== "coach" || seasonMode(today, settings.readOnlyFrom) !== "open") {
     return (
-      <PageShell role={viewer.role} mode={seasonMode(today)} query={query} header={header}>
+      <PageShell
+        role={viewer.role}
+        mode={seasonMode(today, settings.readOnlyFrom)}
+        query={query}
+        header={header}
+      >
         <p className="py-12 text-center text-sub">
           {viewer.role !== "coach"
             ? "숙제 관리는 코치님만 할 수 있어요."
@@ -84,7 +91,7 @@ export function HomeworkScreen({
   return (
     <PageShell
       role={viewer.role}
-      mode={seasonMode(today)}
+      mode={seasonMode(today, settings.readOnlyFrom)}
       activeTab="homework"
       query={query}
       header={header}
@@ -133,7 +140,9 @@ function WeekEditor({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const router = useRouter();
-  const { homework, weeks, submissions, saveWeek, setFlash } = useSampleStore();
+  const { homework, weeks, submissions, saveWeek } = useClassStore();
+  const { setFlash } = useFlash();
+  const [isSaving, setIsSaving] = useState(false);
   const [initial] = useState(() => weekDraft(week, homework, weeks));
   const [draft, setDraft] = useState<WeekDraft | null>(initial);
   const [mode, setMode] = useState<"paste" | "manual">("paste");
@@ -168,10 +177,17 @@ function WeekEditor({
     setError("");
   }
 
-  function commit() {
-    if (!draft) return;
+  async function commit() {
+    if (!draft || isSaving) return;
     const result = applyWeekDraft(week, draft, homework, weeks);
-    saveWeek(result.homework, result.weeks);
+    setIsSaving(true);
+    try {
+      await saveWeek(week, result.homework, result.weeks);
+    } catch (e) {
+      setIsSaving(false);
+      setIsWarning(false);
+      return setError(errorMessage(e));
+    }
     onDirtyChange(false);
     setFlash(`${week}주차 숙제를 ${result.isNew ? "등록했어요" : "수정했어요"}`);
     router.push(linkTo("/week", query, { week }));
@@ -258,8 +274,8 @@ function WeekEditor({
             />
           </div>
           {error && <ErrorText>{error}</ErrorText>}
-          <Button full onClick={save}>
-            {week}주차 숙제 {isNew ? "등록" : "저장"}
+          <Button full onClick={save} disabled={isSaving}>
+            {isSaving ? "저장하는 중" : `${week}주차 숙제 ${isNew ? "등록" : "저장"}`}
           </Button>
           {isNew && mode === "paste" && (
             <Button

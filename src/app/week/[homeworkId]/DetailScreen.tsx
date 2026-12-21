@@ -10,7 +10,9 @@ import { PageShell } from "@/components/PageShell";
 import { RecordFeed } from "@/components/RecordFeed";
 import { certifyLabel, feedRecord, homeworkDetail, homeworkSubtitle, longDate } from "@/lib/detail";
 import { coachCommentsToSee } from "@/lib/mine";
-import { useSampleStore } from "@/lib/sample-store";
+import { useClassStore } from "@/lib/class-store";
+import { errorMessage } from "@/lib/db-errors";
+import { useFlash } from "@/lib/flash";
 import { dayIndex } from "@/lib/dates";
 import type { Homework, User } from "@/lib/types";
 import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
@@ -27,12 +29,13 @@ export function DetailScreen({
   today: string;
   query: string;
 }) {
-  const homework = useSampleStore().homework.find((h) => h.id === homeworkId);
+  const { homework: list, settings } = useClassStore();
+  const homework = list.find((h) => h.id === homeworkId);
   if (!homework) {
     return (
       <PageShell
         role={viewer.role}
-        mode={seasonMode(today)}
+        mode={seasonMode(today, settings.readOnlyFrom)}
         activeTab="week"
         query={query}
         header={
@@ -60,10 +63,11 @@ function HomeworkDetailView({
   today: string;
   query: string;
 }) {
-  const { users, submissions, comments, addComment, deleteComment, setFlash, markSeen } =
-    useSampleStore();
+  const { users, submissions, comments, addComment, deleteComment, markSeen, settings } =
+    useClassStore();
+  const { setFlash } = useFlash();
   const detail = homeworkDetail({ homework, viewer, users, submissions, comments, today });
-  const isOpen = seasonMode(today) === "open";
+  const isOpen = seasonMode(today, settings.readOnlyFrom) === "open";
   const toSee = coachCommentsToSee(
     viewer,
     detail.records.map((r) => r.submission.id),
@@ -79,7 +83,7 @@ function HomeworkDetailView({
   return (
     <PageShell
       role={viewer.role}
-      mode={seasonMode(today)}
+      mode={seasonMode(today, settings.readOnlyFrom)}
       activeTab="week"
       query={query}
       header={
@@ -110,7 +114,9 @@ function HomeworkDetailView({
         </>
       }
     >
-      {seasonMode(today) === "readOnly" && <Notice>{READ_ONLY_NOTICE.detail}</Notice>}
+      {seasonMode(today, settings.readOnlyFrom) === "readOnly" && (
+        <Notice>{READ_ONLY_NOTICE.detail}</Notice>
+      )}
       {isOpen && detail.certifyDate && (
         <ButtonLink
           full
@@ -127,13 +133,21 @@ function HomeworkDetailView({
       ) : (
         <RecordFeed
           records={detail.records.map((r) => feedRecord(r, query))}
-          onComment={(id, body) => {
-            addComment(id, viewer.id, body);
-            setFlash("코멘트를 남겼어요");
+          onComment={async (id, body) => {
+            try {
+              await addComment(id, body);
+              setFlash("코멘트를 남겼어요");
+              return true;
+            } catch (error) {
+              setFlash(errorMessage(error));
+              return false;
+            }
           }}
           onDeleteComment={(id) => {
-            deleteComment(id);
-            setFlash("코멘트를 삭제했어요");
+            deleteComment(id).then(
+              () => setFlash("코멘트를 삭제했어요"),
+              (error) => setFlash(errorMessage(error)),
+            );
           }}
         />
       )}

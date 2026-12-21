@@ -489,7 +489,7 @@ export default function UiPage() {
               moved: { text: "수요일에 완료했어요", href: "/ui" },
             },
           ]}
-          onComment={() => {}}
+          onComment={async () => true}
           onDeleteComment={() => {}}
         />
       </Section>

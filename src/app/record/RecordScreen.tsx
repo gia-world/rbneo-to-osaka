@@ -33,7 +33,9 @@ import {
   type HomeworkChoices,
   type RecordDraft,
 } from "@/lib/record";
-import { useSampleStore } from "@/lib/sample-store";
+import { useClassStore, type DraftPhoto } from "@/lib/class-store";
+import { errorMessage } from "@/lib/db-errors";
+import { useFlash } from "@/lib/flash";
 import type { Homework, Photo, Submission, User } from "@/lib/types";
 import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
@@ -56,12 +58,12 @@ export function RecordScreen({
   homeworkId: string | null;
   date: string | null;
 }) {
-  const { submissions } = useSampleStore();
+  const { submissions, settings } = useClassStore();
   const editing = editId ? submissions.find((s) => s.id === editId) : undefined;
   const title = editId ? "기록 수정" : "기록 올리기";
 
   const message =
-    seasonMode(today) !== "open"
+    seasonMode(today, settings.readOnlyFrom) !== "open"
       ? "이제 새 기록은 올릴 수 없어요."
       : viewer.role !== "member"
         ? "기록은 멤버만 올릴 수 있어요."
@@ -75,7 +77,7 @@ export function RecordScreen({
     return (
       <PageShell
         role={viewer.role}
-        mode={seasonMode(today)}
+        mode={seasonMode(today, settings.readOnlyFrom)}
         query={query}
         header={<h1 className="text-page font-bold">{title}</h1>}
       >
@@ -111,9 +113,19 @@ function RecordForm({
   prefill: { homeworkId: string | null; date: string | null };
 }) {
   const router = useRouter();
-  const store = useSampleStore();
-  const { homework, submissions, setFlash } = store;
+  const store = useClassStore();
+  const { homework, submissions, settings } = store;
+  const { setFlash } = useFlash();
   const heartInput = useRef<HTMLInputElement>(null);
+  /** 화면의 사진 주소 → 새로 고른 파일이나 이미 올린 Storage 경로 */
+  const photoSources = useRef(
+    new Map<string, Omit<DraftPhoto, "kind" | "url">>(
+      (editing?.photos ?? []).flatMap((p) =>
+        p.url ? [[p.url, { path: p.path, thumbPath: p.thumbPath, thumbUrl: p.thumbUrl }]] : [],
+      ),
+    ),
+  );
+  const [isSaving, setIsSaving] = useState(false);
   const editingId = editing?.id ?? null;
 
   const [initial] = useState<RecordDraft>(() => {
@@ -205,7 +217,11 @@ function RecordForm({
   }
 
   function addPhotos(files: File[], set: (update: (urls: string[]) => string[]) => void) {
-    const urls = files.map((file) => URL.createObjectURL(file));
+    const urls = files.map((file) => {
+      const url = URL.createObjectURL(file);
+      photoSources.current.set(url, { file });
+      return url;
+    });
     set((list) => [...list, ...urls].slice(0, PHOTO_LIMIT));
     setError("");
   }
@@ -223,21 +239,27 @@ function RecordForm({
     ? linkTo(`/week/${editing.homeworkId}`, query)
     : linkTo("/week", query);
 
-  function save() {
-    const photos: Photo[] = [
-      ...recordPhotos.map((url) => ({ kind: "record" as const, url })),
-      ...heartPhotos.map((url) => ({ kind: "heart" as const, url })),
-    ];
-    const changes = {
-      homeworkId: selected?.id ?? null,
-      runDate,
-      distanceKm: selected ? null : (parseDistance(distance) ?? null),
-      rpe,
-      memo: memo.trim(),
-      photos,
-    };
-    if (editing) store.updateSubmission(editing.id, changes);
-    else store.saveSubmission({ userId: viewer.id, ...changes });
+  async function save() {
+    if (isSaving) return;
+    const photo = (kind: DraftPhoto["kind"]) => (url: string) => ({
+      kind,
+      url,
+      ...photoSources.current.get(url),
+    });
+    setIsSaving(true);
+    try {
+      await store.saveRecord(editing?.id ?? null, {
+        homeworkId: selected?.id ?? null,
+        runDate,
+        distanceKm: selected ? null : (parseDistance(distance) ?? null),
+        rpe,
+        memo: memo.trim(),
+        photos: [...recordPhotos.map(photo("record")), ...heartPhotos.map(photo("heart"))],
+      });
+    } catch (e) {
+      setIsSaving(false);
+      return setError(errorMessage(e));
+    }
     setFlash(recordToast(selected, !!editing));
     router.push(
       editing && selected
@@ -246,8 +268,13 @@ function RecordForm({
     );
   }
 
-  function remove() {
-    store.deleteSubmission(editing!.id);
+  async function remove() {
+    try {
+      await store.deleteSubmission(editing!.id);
+    } catch (e) {
+      setSheet(null);
+      return setError(errorMessage(e));
+    }
     setFlash("기록을 삭제했어요");
     router.push(backHref);
   }
@@ -301,7 +328,7 @@ function RecordForm({
   return (
     <PageShell
       role={viewer.role}
-      mode={seasonMode(today)}
+      mode={seasonMode(today, settings.readOnlyFrom)}
       activeTab={editing ? "week" : "record"}
       query={query}
       header={header}
@@ -419,14 +446,16 @@ function RecordForm({
               코치님이 심박도 보고 싶어 하세요.
             </Notice>
           )}
-          <Button full onClick={submit}>
-            {showNudge
-              ? editing
-                ? "심박 없이 저장"
-                : "심박 없이 올리기"
-              : editing
-                ? "저장"
-                : "올리기"}
+          <Button full onClick={submit} disabled={isSaving}>
+            {isSaving
+              ? "저장하는 중"
+              : showNudge
+                ? editing
+                  ? "심박 없이 저장"
+                  : "심박 없이 올리기"
+                : editing
+                  ? "저장"
+                  : "올리기"}
           </Button>
         </div>
 

@@ -36,7 +36,8 @@ export function RecordFeed({
   onDeleteComment,
 }: {
   records: readonly FeedRecord[];
-  onComment: (recordId: string, body: string) => void;
+  /** 저장하지 못하면 false. 쓰던 코멘트를 칸에 되돌린다. */
+  onComment: (recordId: string, body: string) => Promise<boolean>;
   onDeleteComment: (commentId: string) => void;
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -87,9 +88,11 @@ export function RecordFeed({
               label={`${record.name} 기록에 코멘트`}
               value={drafts[record.id] ?? ""}
               onChange={(value) => setDrafts({ ...drafts, [record.id]: value })}
-              onSubmit={(body) => {
-                onComment(record.id, body);
-                setDrafts({ ...drafts, [record.id]: "" });
+              onSubmit={async (body) => {
+                setDrafts((d) => ({ ...d, [record.id]: "" }));
+                if (!(await onComment(record.id, body))) {
+                  setDrafts((d) => ({ ...d, [record.id]: d[record.id] || body }));
+                }
               }}
             />
           </RecordCard>

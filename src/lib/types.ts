@@ -51,14 +51,23 @@ export type Homework = {
   /** 페이스, 회복 시간, 조별 안내. 여러 줄일 수 있다. */
   description: string;
   kind: HomeworkKind;
+  /** 처음 등록한 뒤 내용이나 날짜가 바뀌었다 (DB의 edited_at). */
   edited: boolean;
-  /** 필수였다가 선택이나 휴식으로 바뀌었다. 이미 인증한 멤버는 완료로 계속 센다. */
-  wasRequired: boolean;
 };
 
-export type PhotoKind = "record" | "heart" | "other";
+export type PhotoKind = "record" | "heart";
 
-export type Photo = { kind: PhotoKind; url: string | null };
+/**
+ * url은 원본, thumbUrl은 작은 썸네일 (Storage의 1시간짜리 주소).
+ * path와 thumbPath는 Storage 경로. 예시 데이터에는 없다.
+ */
+export type Photo = {
+  kind: PhotoKind;
+  url: string | null;
+  thumbUrl?: string | null;
+  path?: string;
+  thumbPath?: string | null;
+};
 
 /** homeworkId가 없으면 개인 러닝. 대체와 늦은 인증은 날짜로 계산한다. */
 export type Submission = {
@@ -71,7 +80,20 @@ export type Submission = {
   rpe: number | null;
   memo: string;
   photos: Photo[];
+  /**
+   * 숙제를 연결할 때 그 숙제가 필수였는지. 나중에 선택·휴식으로 바뀌어도 이 기록은 완료로 계속 센다.
+   * DB에서는 트리거가 채운다.
+   */
+  countsAsRequired: boolean;
   createdAt: string;
+};
+
+/** DB의 app_settings. 달성률 시작 주와 보기 전용 시작일을 여기서 바꾼다. */
+export type ClassSettings = {
+  className: string;
+  achievementStartWeek: number;
+  /** 이날(한국 시간)부터 보기 전용 */
+  readOnlyFrom: string;
 };
 
 export type Comment = {

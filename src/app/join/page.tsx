@@ -1,47 +1,23 @@
-import { ButtonLink } from "@/components/Button";
+import { redirect } from "next/navigation";
 import { IntroScreen } from "@/components/IntroScreen";
-import { isInviteOpen } from "@/lib/invite";
-import { SAMPLE_USERS } from "@/lib/sample";
-import type { Role } from "@/lib/types";
-import { linkTo } from "@/lib/viewer";
-
-const INVITED_AS: Record<Role, string> = { member: "멤버로", coach: "코치로", staff: "스탭으로" };
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 
 /**
- * 초대 링크로 들어온 첫 화면 (?role=member|coach|staff).
- * 멤버 자리가 다 찼으면 멤버 링크는 가입을 막는다. 카카오 로그인은 Supabase를 붙일 때 연결하고,
- * 지금은 예시 데이터의 위클리로 넘어간다.
+ * 초대 링크 없이 들어온 사람 (로그인 전이거나, 로그인했지만 아직 클래스에 없는 사람).
+ * 클래스 내용은 초대 링크로 이름까지 확인한 사람만 볼 수 있다.
  */
-export default async function JoinPage(props: PageProps<"/join">) {
-  const params = await props.searchParams;
-  const role: Role = params.role === "coach" || params.role === "staff" ? params.role : "member";
-
-  if (!isInviteOpen(role, SAMPLE_USERS)) {
-    return (
-      <main className="flex flex-1 flex-col">
-        <IntroScreen
-          title="멤버 자리가 다 찼어요"
-          body="이 클래스는 멤버 6명이 모두 모였어요. 함께하고 싶다면 링크를 보내 준 분에게 알려 주세요."
-          note="코치나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요."
-        />
-      </main>
-    );
+export default async function JoinNoticePage() {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && (await getAuthUser())) {
+    const supabase = await createClient();
+    const { data: role } = await supabase.rpc("my_role");
+    if (role) redirect("/week");
   }
-
   return (
     <main className="flex flex-1 flex-col">
       <IntroScreen
-        title="훈련 인증 보드"
-        body={`${INVITED_AS[role]} 초대받았어요. 오사카 마라톤까지 함께 훈련과 숙제를 확인하고 인증해요.`}
-        action={
-          <ButtonLink
-            full
-            variant="kakao"
-            href={linkTo("/week", "", { as: role === "member" ? null : role })}
-          >
-            카카오로 시작하기
-          </ButtonLink>
-        }
+        title="초대 링크로 들어와 주세요"
+        body="훈련 인증 보드는 초대받은 멤버, 코치, 스탭만 볼 수 있어요. 받은 초대 링크를 눌러 주세요."
+        note="링크가 없다면 링크를 보내 줄 분에게 알려 주세요."
       />
     </main>
   );

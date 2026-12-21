@@ -4,7 +4,7 @@ import "@fontsource/barlow-condensed/latin-600.css";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "./globals.css";
 import { LeaveGuardProvider } from "@/components/LeaveGuard";
-import { SampleStoreProvider } from "@/lib/sample-store";
+import { FlashProvider } from "@/lib/flash";
 
 export const metadata: Metadata = {
   title: "훈련 인증 보드",
@@ -21,9 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <SampleStoreProvider>
+        <FlashProvider>
           <LeaveGuardProvider>{children}</LeaveGuardProvider>
-        </SampleStoreProvider>
+        </FlashProvider>
       </body>
     </html>
   );

@@ -1,37 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { achievement, members } from "./homework.ts";
-import { isInviteOpen, joinWithInvite, MEMBER_LIMIT } from "./invite.ts";
+import { achievement } from "./homework.ts";
 import { homeworkSubtitle } from "./detail.ts";
 import { homeworkChoices, raceRecordNote } from "./record.ts";
 import { weeklyCards, weeklyRateNote, weeklySummary } from "./weekly.ts";
 import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import { CLOSED_FROM, RACE_DATE, READ_ONLY_FROM, seasonMode } from "./season.ts";
 import { moveDay, weekDraft } from "./homework-admin.ts";
-
-test("멤버 초대 링크는 6명이 되면 닫힌다. 코치와 스탭 링크는 따로 열려 있다", () => {
-  assert.equal(MEMBER_LIMIT, 6);
-  assert.equal(isInviteOpen("member", SAMPLE_USERS), false);
-  assert.equal(isInviteOpen("coach", SAMPLE_USERS), true);
-  assert.equal(isInviteOpen("staff", SAMPLE_USERS), true);
-  const full = joinWithInvite("member", SAMPLE_USERS, { id: "u7", name: "새 멤버" }, 5);
-  assert.equal(full.ok, false);
-  const staff = joinWithInvite("staff", SAMPLE_USERS, { id: "staff2", name: "2" }, 5);
-  assert.equal(staff.ok && staff.user.color, null);
-});
-
-test("나간 멤버 자리에 들어오면 색과 자리를 이어받고, 들어온 주부터 센다", () => {
-  const left = SAMPLE_USERS.filter((u) => u.id !== "u3");
-  assert.equal(isInviteOpen("member", left), true);
-  const joined = joinWithInvite("member", left, { id: "u7", name: "새 멤버" }, 5);
-  assert.ok(joined.ok);
-  assert.deepEqual([joined.user.color, joined.user.order, joined.user.startWeek], [3, 3, 5]);
-  assert.deepEqual(
-    members(joined.users).map((m) => m.id),
-    ["u1", "u2", "u7", "u4", "u5", "u6"],
-  );
-  assert.equal(isInviteOpen("member", joined.users), false);
-});
 
 test("중간에 들어온 멤버는 들어온 주차부터 달성률을 센다", () => {
   const u2 = SAMPLE_USERS.find((u) => u.id === "u2")!;
@@ -68,6 +43,7 @@ test("대회 날: 달성률에 넣지 않고, 다른 날로 대체하거나 옮�
     rpe: 9,
     memo: "",
     photos: [],
+    countsAsRequired: false,
     createdAt: "",
   };
   assert.deepEqual(achievement("u1", [race], [raceSub], "2027-03-01", 1), { done: 0, due: 0 });

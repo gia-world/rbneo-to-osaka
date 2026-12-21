@@ -178,7 +178,7 @@ export function moveDay(days: readonly DayDraft[], from: number, to: number): Da
  * 한 주의 숙제를 저장한 결과. 이미 있던 숙제는 id를 그대로 두어 올린 인증이 그 숙제에 이어지고,
  * 요일을 옮기면 날짜만 바뀐다 (대체 표시는 새 날짜로 다시 계산된다). 새 숙제는 "w{주차}d{요일}".
  * 내용, 종류, 요일이 바뀐 숙제에는 "수정됨"을 남기고,
- * 필수에서 다른 종류로 바뀐 숙제는 이미 인증한 멤버를 완료로 계속 세도록 표시해 둔다.
+ * 필수에서 다른 종류로 바뀌어도 이미 올린 기록은 countsAsRequired로 완료를 계속 센다.
  */
 export function applyWeekDraft(
   week: number,
@@ -209,7 +209,6 @@ export function applyWeekDraft(
         description,
         kind: day.kind,
         edited: false,
-        wasRequired: false,
       };
     }
     const changed =
@@ -224,7 +223,6 @@ export function applyWeekDraft(
       description,
       kind: day.kind,
       edited: old.edited || changed,
-      wasRequired: old.wasRequired || (old.kind === "required" && day.kind !== "required"),
     };
   });
 

@@ -7,10 +7,9 @@ import { Icon } from "./Icon";
 const LABEL: Record<PhotoKind, string> = {
   record: "기록 캡처",
   heart: "상세 심박",
-  other: "사진",
 };
 
-const ORDER: readonly PhotoKind[] = ["record", "heart", "other"];
+const ORDER: readonly PhotoKind[] = ["record", "heart"];
 
 /**
  * 기록의 사진. 칸마다 첫 장과 남은 장수("+2")를 보여주고,
@@ -21,6 +20,7 @@ export function PhotoTiles({ photos, owner }: { photos: readonly Photo[]; owner:
   const groups = ORDER.map((kind) => ({
     kind,
     urls: photos.filter((p) => p.kind === kind && p.url).map((p) => p.url!),
+    thumb: photos.find((p) => p.kind === kind && p.url)?.thumbUrl,
   })).filter((g) => g.urls.length);
   if (!groups.length) return null;
   const openGroup = groups.find((g) => g.kind === open);
@@ -28,7 +28,7 @@ export function PhotoTiles({ photos, owner }: { photos: readonly Photo[]; owner:
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        {groups.map(({ kind, urls }) => (
+        {groups.map(({ kind, urls, thumb }) => (
           <button
             key={kind}
             type="button"
@@ -37,7 +37,7 @@ export function PhotoTiles({ photos, owner }: { photos: readonly Photo[]; owner:
             className="relative overflow-hidden rounded-inner border border-hair text-left"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- 사용자가 올린 사진이라 크기를 미리 알 수 없다 */}
-            <img src={urls[0]} alt="" className="h-28 w-full object-cover object-top" />
+            <img src={thumb ?? urls[0]} alt="" className="h-28 w-full object-cover object-top" />
             <span className="block px-2.5 py-1.5 text-small text-sub">{LABEL[kind]}</span>
             {urls.length > 1 && (
               <span className="absolute right-2 bottom-2 rounded-full bg-ink px-2 text-small font-semibold text-white">

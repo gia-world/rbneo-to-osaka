@@ -11,7 +11,7 @@ import { WeekStepper } from "@/components/WeekStepper";
 import { addMonths, dayOfMonth, monthName } from "@/lib/dates";
 import { members } from "@/lib/homework";
 import { defaultMonth, MONTHS, monthView } from "@/lib/monthly";
-import { useSampleStore } from "@/lib/sample-store";
+import { useClassStore } from "@/lib/class-store";
 import { DOT_STATUS_LABEL, type DotStatus, type User } from "@/lib/types";
 import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
@@ -39,7 +39,7 @@ export function MonthScreen({
   initialWho: string | null;
 }) {
   const router = useRouter();
-  const { users, homework, submissions } = useSampleStore();
+  const { settings, users, homework, submissions } = useClassStore();
   const team = members(users);
   const me = team.find((m) => m.id === viewer.id) ?? team[0];
 
@@ -67,12 +67,13 @@ export function MonthScreen({
     homework,
     submissions,
     today,
+    startWeek: settings.achievementStartWeek,
   });
 
   return (
     <PageShell
       role={viewer.role}
-      mode={seasonMode(today)}
+      mode={seasonMode(today, settings.readOnlyFrom)}
       activeTab="month"
       query={query}
       header={

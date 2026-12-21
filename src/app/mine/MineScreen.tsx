@@ -6,7 +6,7 @@ import { PageShell } from "@/components/PageShell";
 import { Segment } from "@/components/Segment";
 import { StatRow } from "@/components/StatRow";
 import { mineView, type MineFilter } from "@/lib/mine";
-import { useSampleStore } from "@/lib/sample-store";
+import { useClassStore } from "@/lib/class-store";
 import type { User } from "@/lib/types";
 import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
@@ -26,14 +26,19 @@ export function MineScreen({
   today: string;
   query: string;
 }) {
-  const { users, homework, submissions, comments, seenComments } = useSampleStore();
+  const { settings, users, homework, submissions, comments, seenComments } = useClassStore();
   const [filter, setFilter] = useState<MineFilter>("all");
 
   const header = <h1 className="text-page font-bold">내 기록</h1>;
 
   if (viewer.role !== "member") {
     return (
-      <PageShell role={viewer.role} mode={seasonMode(today)} query={query} header={header}>
+      <PageShell
+        role={viewer.role}
+        mode={seasonMode(today, settings.readOnlyFrom)}
+        query={query}
+        header={header}
+      >
         <p className="py-12 text-center text-sub">내 기록은 멤버만 볼 수 있어요.</p>
       </PageShell>
     );
@@ -48,12 +53,13 @@ export function MineScreen({
     today,
     filter,
     seen: seenComments,
+    startWeek: settings.achievementStartWeek,
   });
 
   return (
     <PageShell
       role={viewer.role}
-      mode={seasonMode(today)}
+      mode={seasonMode(today, settings.readOnlyFrom)}
       activeTab="mine"
       query={query}
       header={header}

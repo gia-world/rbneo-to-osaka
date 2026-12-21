@@ -7,7 +7,7 @@ export const RACE_DATE = dateOf(TOTAL_WEEKS, 6);
 /**
  * 이날부터 보기만 된다: 기록 올리기·수정과 숙제 관리를 닫고, 코멘트는 계속 남길 수 있다.
  * 대회 기록을 늦게 올릴 수 있게 3월 3일까지는 열어 둔다.
- * 이 값 하나로 보기 전용을 켜고 끈다. 일정이 바뀌면 이 날짜만 고치고, 쓰지 않으려면 null로 둔다.
+ * 실제 값은 DB의 app_settings.read_only_from이고, 이 상수는 예시 데이터와 테스트의 기본값이다.
  */
 export const READ_ONLY_FROM: string | null = addDays(RACE_DATE, 4);
 
@@ -16,9 +16,13 @@ export const CLOSED_FROM = "2027-04-01";
 
 export type SeasonMode = "open" | "readOnly" | "closed";
 
-export function seasonMode(today: string): SeasonMode {
+/** readOnlyFrom은 DB의 app_settings.read_only_from. 없으면 READ_ONLY_FROM. */
+export function seasonMode(
+  today: string,
+  readOnlyFrom: string | null = READ_ONLY_FROM,
+): SeasonMode {
   if (today >= CLOSED_FROM) return "closed";
-  if (READ_ONLY_FROM !== null && today >= READ_ONLY_FROM) return "readOnly";
+  if (readOnlyFrom !== null && today >= readOnlyFrom) return "readOnly";
   return "open";
 }
 

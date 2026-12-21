@@ -10,7 +10,9 @@ import { RecordFeed } from "@/components/RecordFeed";
 import { feedRecord, longDate } from "@/lib/detail";
 import { dayHeading, dayRecords, isMonth, movedText } from "@/lib/monthly";
 import { coachCommentsToSee } from "@/lib/mine";
-import { useSampleStore } from "@/lib/sample-store";
+import { useClassStore } from "@/lib/class-store";
+import { errorMessage } from "@/lib/db-errors";
+import { useFlash } from "@/lib/flash";
 import type { User } from "@/lib/types";
 import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
@@ -32,8 +34,9 @@ export function DayScreen({
   today: string;
   query: string;
 }) {
-  const { users, homework, submissions, comments, addComment, deleteComment, setFlash, markSeen } =
-    useSampleStore();
+  const { users, homework, submissions, comments, addComment, deleteComment, markSeen, settings } =
+    useClassStore();
+  const { setFlash } = useFlash();
   const month = date.slice(0, 7);
   const person = users.find((u) => u.id === who && u.role === "member") ?? null;
   const tab = from === "mine" ? "mine" : "month";
@@ -68,7 +71,7 @@ export function DayScreen({
     return (
       <PageShell
         role={viewer.role}
-        mode={seasonMode(today)}
+        mode={seasonMode(today, settings.readOnlyFrom)}
         activeTab={tab}
         query={query}
         header={
@@ -88,7 +91,7 @@ export function DayScreen({
   return (
     <PageShell
       role={viewer.role}
-      mode={seasonMode(today)}
+      mode={seasonMode(today, settings.readOnlyFrom)}
       activeTab={tab}
       query={query}
       header={
@@ -106,7 +109,9 @@ export function DayScreen({
         </>
       }
     >
-      {seasonMode(today) === "readOnly" && <Notice>{READ_ONLY_NOTICE.detail}</Notice>}
+      {seasonMode(today, settings.readOnlyFrom) === "readOnly" && (
+        <Notice>{READ_ONLY_NOTICE.detail}</Notice>
+      )}
       {day.records.length === 0 ? (
         <p className="py-6 text-center text-sub">아직 올라온 기록이 없어요.</p>
       ) : (
@@ -125,13 +130,21 @@ export function DayScreen({
                   : undefined,
             };
           })}
-          onComment={(id, body) => {
-            addComment(id, viewer.id, body);
-            setFlash("코멘트를 남겼어요");
+          onComment={async (id, body) => {
+            try {
+              await addComment(id, body);
+              setFlash("코멘트를 남겼어요");
+              return true;
+            } catch (error) {
+              setFlash(errorMessage(error));
+              return false;
+            }
           }}
           onDeleteComment={(id) => {
-            deleteComment(id);
-            setFlash("코멘트를 삭제했어요");
+            deleteComment(id).then(
+              () => setFlash("코멘트를 삭제했어요"),
+              (error) => setFlash(errorMessage(error)),
+            );
           }}
         />
       )}
