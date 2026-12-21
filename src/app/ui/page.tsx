@@ -11,6 +11,7 @@ import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { DayCard } from "@/components/DayCard";
 import { Input, Textarea } from "@/components/Field";
 import { KindBadge } from "@/components/KindBadge";
+import { MemberLegend } from "@/components/MemberLegend";
 import { ErrorText, Notice, Toast } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
@@ -161,7 +162,7 @@ export default function UiPage() {
           요일별로 나누기
         </Button>
         <Button full variant="text">
-          이번엔 쉬어갈게요
+          다른 날짜 고르기
         </Button>
         <ButtonLink href="/ui" full variant="soft">
           숙제 등록하기 (링크)
@@ -318,6 +319,16 @@ export default function UiPage() {
           title="오사카 마라톤"
           badge={<KindBadge kind="race" />}
           sub="42.195km · 오사카"
+        />
+      </Section>
+
+      <Section title="MemberLegend">
+        <MemberLegend
+          members={[1, 2, 3, 4, 5, 6].map((c) => ({
+            id: `u${c}`,
+            name: `멤버 ${c}`,
+            color: c as MemberColor,
+          }))}
         />
       </Section>
 

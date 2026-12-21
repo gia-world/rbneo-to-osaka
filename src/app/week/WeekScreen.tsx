@@ -6,6 +6,7 @@ import { ButtonLink, LinkButton } from "@/components/Button";
 import { DayCard } from "@/components/DayCard";
 import { KindBadge } from "@/components/KindBadge";
 import { FlashToast } from "@/components/FlashToast";
+import { MemberLegend } from "@/components/MemberLegend";
 import { Notice } from "@/components/Message";
 import { PageShell } from "@/components/PageShell";
 import { Stat } from "@/components/Stat";
@@ -14,7 +15,7 @@ import { WeekPicker } from "@/components/WeekPicker";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
 import { linkTo } from "@/lib/viewer";
-import { otherWeeksAwaiting, weeklyCards, weeklySummary } from "@/lib/weekly";
+import { memberLegend, otherWeeksAwaiting, weeklyCards, weeklySummary } from "@/lib/weekly";
 
 export function WeekScreen({
   viewer,
@@ -82,6 +83,7 @@ export function WeekScreen({
 
       {cards.length > 0 ? (
         <div className="flex flex-col gap-2">
+          <MemberLegend members={memberLegend(users)} />
           {cards.map((card) => (
             <DayCard
               key={card.homeworkId}

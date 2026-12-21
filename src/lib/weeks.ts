@@ -1,4 +1,10 @@
 export const TOTAL_WEEKS = 12;
+
+/**
+ * 달성률을 세기 시작하는 주차. 앱을 쓰기 시작한 3주차(2026-12-21)부터 센다.
+ * 멤버들이 예전 기록까지 다 올리면 1로 바꿔 전체 기록으로 계산한다.
+ */
+export const ACHIEVEMENT_START_WEEK = 3;
 const FIRST_MONDAY = Date.UTC(2026, 11, 7);
 const DAY = 86_400_000;
 

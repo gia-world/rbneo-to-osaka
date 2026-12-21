@@ -162,7 +162,6 @@ function RecordForm({
   const [memo, setMemo] = useState(initial.memo);
   const [error, setError] = useState("");
   const [nudged, setNudged] = useState(false);
-  const [isConfirmingRest, setIsConfirmingRest] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   const choices = homeworkChoices({
@@ -225,23 +224,21 @@ function RecordForm({
     ? linkTo(`/week/${editing.homeworkId}`, query)
     : linkTo("/week", query);
 
-  function save(status: Submission["status"]) {
+  function save() {
     const photos: Photo[] = [];
-    if (status === "done" && recordPhoto) photos.push({ kind: "record", url: recordPhoto });
-    if (status === "done" && heartPhoto) photos.push({ kind: "heart", url: heartPhoto });
+    if (recordPhoto) photos.push({ kind: "record", url: recordPhoto });
+    if (heartPhoto) photos.push({ kind: "heart", url: heartPhoto });
     const changes = {
       homeworkId: selected?.id ?? null,
-      status,
-      // 쉬어감은 그 숙제 날에 남긴다.
-      runDate: status === "rest" && selected ? selected.date : runDate,
+      runDate,
       distanceKm: selected ? null : (parseDistance(distance) ?? null),
-      rpe: status === "rest" ? null : rpe,
+      rpe,
       memo: memo.trim(),
       photos,
     };
     if (editing) store.updateSubmission(editing.id, changes);
     else store.saveSubmission({ userId: viewer.id, ...changes });
-    setFlash(recordToast(selected, status, !!editing));
+    setFlash(recordToast(selected, !!editing));
     router.push(
       editing && selected
         ? linkTo(`/week/${selected.id}`, query)
@@ -269,12 +266,7 @@ function RecordForm({
       setError("");
       return setNudged(true);
     }
-    save("done");
-  }
-
-  function rest() {
-    if (recordPhoto || heartPhoto) setIsConfirmingRest(true);
-    else save("rest");
+    save();
   }
 
   const header = editing ? (
@@ -290,7 +282,6 @@ function RecordForm({
   ) : (
     <h1 className="text-page font-bold">기록 올리기</h1>
   );
-  const canRest = !!selected && editing?.status !== "rest";
 
   return (
     <PageShell
@@ -419,26 +410,8 @@ function RecordForm({
                 ? "저장"
                 : "올리기"}
           </Button>
-          {canRest && (
-            <Button full variant="text" onClick={rest}>
-              {editing ? "부상·컨디션으로 쉬어감으로 바꾸기" : "부상·컨디션으로 이번엔 쉬어갈게요"}
-            </Button>
-          )}
         </div>
 
-        {isConfirmingRest && (
-          <ConfirmSheet
-            title={editing ? "쉬어감으로 바꿀까요?" : "쉬어감으로 올릴까요?"}
-            body={
-              editing
-                ? "사진은 빠지고 메모와 코멘트는 남아요."
-                : "고른 사진은 올라가지 않고 빠져요."
-            }
-            confirmLabel={editing ? "바꾸기" : "쉬어갈게요"}
-            onClose={() => setIsConfirmingRest(false)}
-            onConfirm={() => save("rest")}
-          />
-        )}
         {isConfirmingDelete && (
           <ConfirmSheet
             title="이 기록을 삭제할까요?"

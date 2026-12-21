@@ -16,7 +16,7 @@ const detail = (id: string, role: Role, today = "2026-12-12") =>
     today,
   });
 
-test("멤버 순서대로 기록을 보여주고, 대체와 쉬어감을 적는다", () => {
+test("멤버 순서대로 올린 기록만 보여주고, 대체한 날을 적는다", () => {
   const { records } = detail("w1d1", "member");
   assert.deepEqual(
     records.map((r) => r.user.name),
@@ -24,7 +24,11 @@ test("멤버 순서대로 기록을 보여주고, 대체와 쉬어감을 적는�
   );
   assert.equal(records[0].note, "수요일에 완료");
   assert.equal(records[1].note, "");
-  assert.equal(detail("w1d4", "member").records.find((r) => r.user.id === "u5")!.note, "쉬어감");
+  // 안 올린 멤버(멤버 3, 멤버 5)는 따로 보여주지 않는다.
+  assert.deepEqual(
+    detail("w1d4", "member").records.map((r) => r.user.id),
+    ["u1", "u2", "u4", "u6"],
+  );
 });
 
 test("내 기록만 고칠 수 있다", () => {
@@ -59,19 +63,9 @@ test("코치에게는 대기 중인 기록을 맨 위에 모은다", () => {
   );
 });
 
-test("아직 기록이 없는 멤버, 휴식 숙제에는 두지 않는다", () => {
-  assert.deepEqual(
-    detail("w1d4", "member").notYet.map((u) => u.id),
-    ["u3"],
-  );
-  assert.deepEqual(detail("w1d0", "member").notYet, []);
-});
-
 test("올린 사진만 보여준다", () => {
   const { records } = detail("w1d1", "member");
   for (const r of records) assert.ok(r.photos.every((p) => p.url));
-  const rest = detail("w1d4", "member").records.find((r) => r.user.id === "u5")!;
-  assert.deepEqual(rest.photos, []);
 });
 
 test("코치 코멘트를 맨 위에, 자기 코멘트만 지울 수 있다", () => {

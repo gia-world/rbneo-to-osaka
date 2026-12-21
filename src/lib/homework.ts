@@ -1,15 +1,15 @@
 import { dayIndex, dayName, mondayOf } from "./dates.ts";
 import type { Comment, Homework, Submission, User } from "./types.ts";
+import { ACHIEVEMENT_START_WEEK } from "./weeks.ts";
 
 /**
  * 한 사람에게 숙제 하나가 어떤 상태인지 (위클리는 숙제 기준).
  * - done: 그 요일에 했다
  * - swapped: 다른 날에 했다 (대체)
- * - rest: 부상·컨디션으로 쉬어갔다 (달성률에서 빠진다)
  * - missed: 필수 숙제인데 날짜가 지났고 아직 올리지 않았다
  * - pending: 아직 올리지 않았고 놓친 것도 아니다
  */
-export type HomeworkState = "done" | "swapped" | "rest" | "missed" | "pending";
+export type HomeworkState = "done" | "swapped" | "missed" | "pending";
 
 /** 토요일은 숙제가 아니라 정기 훈련이지만 계산은 필수 숙제와 똑같이 한다. */
 export function isSaturdayTraining(homework: Homework): boolean {
@@ -32,7 +32,6 @@ export function homeworkState(
 ): { state: HomeworkState; submission?: Submission } {
   const submission = findSubmission(submissions, userId, homework.id);
   if (submission) {
-    if (submission.status === "rest") return { state: "rest", submission };
     return { state: submission.runDate === homework.date ? "done" : "swapped", submission };
   }
   const isMissed = homework.kind === "required" && homework.date < today;
@@ -47,20 +46,22 @@ export type Achievement = { done: number; due: number };
 
 /**
  * 완료한 필수 숙제 ÷ 오늘까지의 필수 숙제. 오늘 숙제는 아직 안 했어도 넣는다.
- * 선택·휴식 숙제, 대회, 쉬어간 숙제는 빼고, 미리 한 숙제는 그 숙제 날짜가 됐을 때부터 넣는다.
+ * 선택·휴식 숙제와 대회는 빼고, 미리 한 숙제는 그 숙제 날짜가 됐을 때부터 넣는다.
+ * 부상·컨디션으로 쉰 숙제도 따로 두지 않고 안 올린 숙제와 똑같이 센다.
+ * startWeek 전 주차의 숙제는 넣지 않는다 (기본은 ACHIEVEMENT_START_WEEK).
  */
 export function achievement(
   userId: string,
   homework: readonly Homework[],
   submissions: readonly Submission[],
   today: string,
+  startWeek = ACHIEVEMENT_START_WEEK,
 ): Achievement {
   let done = 0;
   let due = 0;
   for (const hw of homework) {
-    if (hw.kind !== "required" || hw.date > today) continue;
+    if (hw.kind !== "required" || hw.date > today || hw.week < startWeek) continue;
     const { state } = homeworkState(hw, userId, submissions, today);
-    if (state === "rest") continue;
     due++;
     if (isCompleted(state)) done++;
   }
@@ -73,10 +74,11 @@ export function teamAchievement(
   homework: readonly Homework[],
   submissions: readonly Submission[],
   today: string,
+  startWeek = ACHIEVEMENT_START_WEEK,
 ): Achievement {
   return members(users).reduce<Achievement>(
     (sum, user) => {
-      const one = achievement(user.id, homework, submissions, today);
+      const one = achievement(user.id, homework, submissions, today, startWeek);
       return { done: sum.done + one.done, due: sum.due + one.due };
     },
     { done: 0, due: 0 },
@@ -92,13 +94,13 @@ export function members(users: readonly User[]): User[] {
   return users.filter((u) => u.role === "member").sort((a, b) => a.order - b.order);
 }
 
-/** 코치 코멘트가 없는 숙제 기록. 멤버나 스탭 코멘트만 있어도 대기이고, 쉬어감과 개인 러닝은 뺀다. */
+/** 코치 코멘트가 없는 숙제 기록. 멤버나 스탭 코멘트만 있어도 대기이고, 개인 러닝은 뺀다. */
 export function isAwaitingCoach(
   submission: Submission,
   comments: readonly Comment[],
   users: readonly User[],
 ): boolean {
-  if (submission.status === "rest" || submission.homeworkId === null) return false;
+  if (submission.homeworkId === null) return false;
   const coachIds = new Set(users.filter((u) => u.role === "coach").map((u) => u.id));
   return !comments.some((c) => c.submissionId === submission.id && coachIds.has(c.authorId));
 }

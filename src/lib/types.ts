@@ -58,7 +58,6 @@ export type Submission = {
   id: string;
   userId: string;
   homeworkId: string | null;
-  status: "done" | "rest";
   /** 실제로 뛴 날짜 */
   runDate: string;
   distanceKm: number | null;

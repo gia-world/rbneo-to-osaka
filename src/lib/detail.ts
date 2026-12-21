@@ -13,7 +13,7 @@ export type CommentView = {
 export type RecordView = {
   submission: Submission;
   user: User;
-  /** "쉬어감", "수요일에 완료" 같은 보조 글자 */
+  /** "수요일에 완료" 같은 보조 글자 */
   note: string;
   /** 코치에게만: 코치 코멘트를 기다리는 기록 */
   awaiting: boolean;
@@ -24,9 +24,8 @@ export type RecordView = {
 };
 
 export type HomeworkDetail = {
+  /** 올린 기록만. 안 올린 멤버의 이름은 따로 보여주지 않는다 (위클리의 빈 동그라미로 확인). */
   records: RecordView[];
-  /** 아직 기록이 없는 멤버. 휴식 숙제에는 두지 않는다. */
-  notYet: User[];
   /** 지금 보는 사람이 이 숙제를 인증할 수 있으면 뛴 날짜의 기본값 */
   certifyDate: string | null;
 };
@@ -97,12 +96,7 @@ export function homeworkDetail({
       return {
         submission: s,
         user: team[order.get(s.userId)!],
-        note:
-          s.status === "rest"
-            ? "쉬어감"
-            : s.runDate !== homework.date
-              ? completedOnLabel(homework, s.runDate)
-              : "",
+        note: s.runDate !== homework.date ? completedOnLabel(homework, s.runDate) : "",
         awaiting,
         canEdit: viewer.role === "member" && s.userId === viewer.id,
         photos: s.photos.filter((p) => p.url),
@@ -119,10 +113,8 @@ export function homeworkDetail({
         Number(b.awaiting) - Number(a.awaiting) || order.get(a.user.id)! - order.get(b.user.id)!,
     );
 
-  const done = new Set(records.map((r) => r.user.id));
   return {
     records,
-    notYet: homework.kind === "rest" ? [] : team.filter((m) => !done.has(m.id)),
     certifyDate: certifyDate(homework, viewer, submissions, today),
   };
 }

@@ -173,10 +173,9 @@ test("올리기 전 확인: 기록 캡처, 숙제면 RPE, 심박은 한 번만 �
 });
 
 test("올린 뒤 안내", () => {
-  assert.equal(recordToast(hw("w1d1"), "done"), "숙제 완료! 칸을 채웠어요");
-  assert.equal(recordToast(hw("w1d5"), "done"), "훈련 완료! 칸을 채웠어요");
-  assert.equal(recordToast(null, "done"), "숙제 외 러닝을 기록했어요");
-  assert.equal(recordToast(hw("w1d4"), "rest"), "이번엔 쉬어가요. 달성률에서는 빠져요");
-  assert.equal(recordToast(hw("w12d6"), "done"), "대회 기록을 올렸어요");
-  assert.equal(recordToast(hw("w1d4"), "rest", true), "기록을 수정했어요");
+  assert.equal(recordToast(hw("w1d1")), "숙제 완료! 칸을 채웠어요");
+  assert.equal(recordToast(hw("w1d5")), "훈련 완료! 칸을 채웠어요");
+  assert.equal(recordToast(null), "숙제 외 러닝을 기록했어요");
+  assert.equal(recordToast(hw("w12d6")), "대회 기록을 올렸어요");
+  assert.equal(recordToast(hw("w1d4"), true), "기록을 수정했어요");
 });

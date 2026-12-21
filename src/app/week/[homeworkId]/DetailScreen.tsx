@@ -122,12 +122,6 @@ export function DetailScreen({
         })
       )}
 
-      {detail.records.length > 0 && detail.notYet.length > 0 && (
-        <p className="px-1 text-small text-sub">
-          아직 기록이 없어요 · {detail.notYet.map((u) => u.name).join(", ")}
-        </p>
-      )}
-
       {deletingId && (
         <ConfirmSheet
           title="코멘트를 삭제할까요?"

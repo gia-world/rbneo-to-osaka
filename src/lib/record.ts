@@ -173,13 +173,8 @@ export function checkRecord({
 }
 
 /** 올리거나 고친 뒤 잠깐 보이는 안내. */
-export function recordToast(
-  homework: Homework | null,
-  status: Submission["status"],
-  editing = false,
-): string {
+export function recordToast(homework: Homework | null, editing = false): string {
   if (editing) return "기록을 수정했어요";
-  if (status === "rest") return "이번엔 쉬어가요. 달성률에서는 빠져요";
   if (!homework) return "숙제 외 러닝을 기록했어요";
   if (homework.kind === "race") return "대회 기록을 올렸어요";
   return `${isSaturdayTraining(homework) ? "훈련" : "숙제"} 완료! 칸을 채웠어요`;

@@ -103,7 +103,6 @@ type Seed = {
   ran?: [number, number];
   rpe?: number;
   memo?: string;
-  rest?: true;
   distanceKm?: number;
   comments?: [author: string, body: string][];
 };
@@ -159,7 +158,6 @@ const SEEDS: Seed[] = [
   { user: "u2", homework: [1, 4], rpe: 3 },
   { user: "u2", ran: [1, 4], rpe: 4, distanceKm: 3, memo: "저녁에 3km 더 뛰었어요." },
   { user: "u4", homework: [1, 4], rpe: 2 },
-  { user: "u5", homework: [1, 4], rest: true, memo: "종아리가 당겨서 쉬었어요." },
   { user: "u6", homework: [1, 4], rpe: 3 },
   { user: "u2", homework: [1, 5], rpe: 7 },
   { user: "u4", homework: [1, 5], rpe: 8 },
@@ -195,18 +193,15 @@ export const SAMPLE_SUBMISSIONS: readonly Submission[] = SEEDS.map((seed, i) => 
     id: `s${i + 1}`,
     userId: seed.user,
     homeworkId: seed.homework ? hw(...seed.homework) : null,
-    status: seed.rest ? "rest" : "done",
     runDate,
     distanceKm: seed.distanceKm ?? null,
     rpe: seed.rpe ?? null,
     memo: seed.memo ?? "",
-    photos: seed.rest
-      ? []
-      : [
-          { kind: "record", url: "/sample/record.svg" },
-          // 상세 심박은 몇 명만 올렸다.
-          ...(i % 3 === 0 ? [] : [{ kind: "heart" as const, url: "/sample/heart.svg" }]),
-        ],
+    photos: [
+      { kind: "record", url: "/sample/record.svg" },
+      // 상세 심박은 몇 명만 올렸다.
+      ...(i % 3 === 0 ? [] : [{ kind: "heart" as const, url: "/sample/heart.svg" }]),
+    ],
     createdAt: at(runDate),
   };
 });

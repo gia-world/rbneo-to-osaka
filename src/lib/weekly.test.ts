@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SAMPLE_COMMENTS, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import type { Role } from "./types.ts";
-import { otherWeeksAwaiting, weeklyCards, weeklySummary, type WeeklyData } from "./weekly.ts";
+import {
+  memberLegend,
+  otherWeeksAwaiting,
+  weeklyCards,
+  weeklySummary,
+  type WeeklyData,
+} from "./weekly.ts";
 
 const user = (role: Role) => SAMPLE_USERS.find((u) => u.role === role)!;
 
@@ -40,7 +46,7 @@ test("설명은 첫 줄만 보여준다", () => {
   assert.equal(card(cards, 8).sub, "A조 5:30/km · B조 5:45/km · 회복 90~120초");
 });
 
-test("현황표는 멤버 순서대로, 놓치거나 쉬어간 숙제는 빈자리", () => {
+test("현황표는 멤버 순서대로, 놓친 숙제는 빈자리", () => {
   assert.deepEqual(
     card(weeklyCards(data("member")), 11).dots!.map((d) => d.status),
     ["done", "done", "empty", "done", "empty", "done"],
@@ -94,8 +100,28 @@ test("코치 헤더는 모든 주차의 코멘트 대기, 다른 주의 대기�
   ]);
 });
 
-test("스탭 헤더는 그 주 팀 달성률", () => {
-  assert.deepEqual(weeklySummary(data("staff")), { value: "83%", label: "팀 달성률" });
+test("스탭 헤더는 그 주 팀 달성률, 시작 주차 전에는 세지 않는다", () => {
+  // 1~2주차는 달성률에 넣지 않는다.
+  assert.deepEqual(weeklySummary(data("staff")), { value: "–", label: "팀 달성률" });
+  // 3주차 화요일: 아무도 아직 올리지 않았다.
+  assert.deepEqual(weeklySummary(data("staff", 3, "2026-12-22")), {
+    value: "0%",
+    label: "팀 달성률",
+  });
+});
+
+test("멤버 색 안내는 현황표와 같은 순서로 멤버만", () => {
+  assert.deepEqual(
+    memberLegend(SAMPLE_USERS).map((m) => [m.name, m.color]),
+    [
+      ["지혜", 1],
+      ["멤버 2", 2],
+      ["멤버 3", 3],
+      ["멤버 4", 4],
+      ["멤버 5", 5],
+      ["멤버 6", 6],
+    ],
+  );
 });
 
 test("코치 카드에는 숙제 기록의 코멘트 대기 수, 스탭 카드에는 완료 인원", () => {
@@ -103,7 +129,7 @@ test("코치 카드에는 숙제 기록의 코멘트 대기 수, 스탭 카드�
   assert.equal(card(weeklyCards(data("coach")), 8).status, "코멘트 대기 3");
   // 월요일 개인 러닝은 세지 않는다
   assert.equal(card(weeklyCards(data("coach")), 7).status, "");
-  // 금요일: 쉬어감은 세지 않는다 (지혜는 코치 코멘트를 받았다)
+  // 금요일: 지혜는 코치 코멘트를 받았고, 멤버 3과 멤버 5는 올리지 않았다
   assert.equal(card(weeklyCards(data("coach")), 11).status, "코멘트 대기 3");
   assert.equal(card(weeklyCards(data("staff")), 11).status, "4명 완료");
   assert.equal(card(weeklyCards(data("staff")), 7).status, "");

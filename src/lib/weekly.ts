@@ -83,8 +83,6 @@ function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" 
       return { status: "완료", statusTone: "ink" };
     case "swapped":
       return { status: completedOnLabel(hw, submission!.runDate), statusTone: "ink" };
-    case "rest":
-      return { status: "쉬어감", statusTone: "ink" };
     case "missed":
       return { status: "아직 안 올림", statusTone: "ink" };
     case "pending": {
@@ -119,10 +117,17 @@ export function weeklyCards(data: WeeklyData): DayCardView[] {
             userId: m.id,
             name: m.name,
             color: m.color!,
-            // 위클리에서는 놓친 숙제와 쉬어간 숙제도 아직 안 한 숙제처럼 빈자리로 둔다.
+            // 위클리에서는 놓친 숙제도 아직 안 한 숙제처럼 빈자리로 둔다.
             status: dotStatus(homeworkState(hw, m.id, submissions, today).state),
           })),
   }));
+}
+
+/** 위클리 맨 위 멤버 색 안내. 현황표 동그라미와 같은 순서. */
+export function memberLegend(
+  users: readonly User[],
+): { id: string; name: string; color: MemberColor }[] {
+  return members(users).map((m) => ({ id: m.id, name: m.name, color: m.color! }));
 }
 
 /** 헤더 오른쪽 숫자. 멤버: 그 주 필수 숙제 중 완료, 코치: 모든 주차의 코멘트 대기, 스탭: 그 주 팀 달성률. */
