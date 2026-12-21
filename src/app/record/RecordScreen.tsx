@@ -25,6 +25,7 @@ import {
   homeworkChoices,
   homeworkOption,
   isDraftChanged,
+  afterSaveHref,
   parseDistance,
   recordDays,
   recordToast,
@@ -251,7 +252,7 @@ function RecordForm({
       await store.saveRecord(editing?.id ?? null, {
         homeworkId: selected?.id ?? null,
         runDate,
-        distanceKm: selected ? null : (parseDistance(distance) ?? null),
+        distanceKm: parseDistance(distance) ?? null,
         rpe,
         memo: memo.trim(),
         photos: [...recordPhotos.map(photo("record")), ...heartPhotos.map(photo("heart"))],
@@ -261,11 +262,7 @@ function RecordForm({
       return setError(errorMessage(e));
     }
     setFlash(recordToast(selected, !!editing));
-    router.push(
-      editing && selected
-        ? linkTo(`/week/${selected.id}`, query)
-        : linkTo("/week", query, { week: weekOf(selected?.date ?? runDate) }),
-    );
+    router.push(afterSaveHref({ editing: !!editing, homework: selected, runDate, query }));
   }
 
   async function remove() {
@@ -276,7 +273,7 @@ function RecordForm({
       return setError(errorMessage(e));
     }
     setFlash("기록을 삭제했어요");
-    router.push(backHref);
+    router.push(linkTo("/mine", query));
   }
 
   function submit() {
@@ -408,15 +405,13 @@ function RecordForm({
           </div>
         </fieldset>
 
-        {!selected && (
-          <Input
-            label="거리 km (선택)"
-            inputMode="decimal"
-            placeholder="예: 5"
-            value={distance}
-            onChange={(e) => setDistance(e.target.value)}
-          />
-        )}
+        <Input
+          label="거리 km (선택)"
+          inputMode="decimal"
+          placeholder="예: 5"
+          value={distance}
+          onChange={(e) => setDistance(e.target.value)}
+        />
 
         <RpePicker
           value={rpe}

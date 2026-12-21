@@ -232,7 +232,10 @@ export function UiGallery() {
 
       <Section title="ColorPicker">
         <ColorPicker
-          choices={([1, 2, 3, 4, 5, 6] as const).map((c) => ({ color: c, taken: c <= 2 }))}
+          choices={([1, 2, 3, 4, 5, 6] as const).map((c) => ({
+            color: c,
+            takenBy: c <= 2 ? `멤버 ${c}` : null,
+          }))}
           value={color}
           onChange={setColor}
         />
@@ -556,8 +559,10 @@ export function UiGallery() {
           badge={<Badge>코멘트 대기</Badge>}
           editHref="/ui"
         >
+          {/* canDownload: 코치에게만 크게 보기에 사진 저장 버튼 */}
           <PhotoTiles
             owner="멤버 2"
+            canDownload
             photos={[
               { kind: "record", url: "/sample/record.svg" },
               { kind: "heart", url: "/sample/heart.svg" },

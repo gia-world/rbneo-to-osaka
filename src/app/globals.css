@@ -77,6 +77,11 @@
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
+
+  /* 창이 열릴 때 초점은 창 자체에 둔다 (BottomSheet). 창에는 테두리를 그리지 않는다. */
+  dialog:focus-visible {
+    outline: none;
+  }
 }
 
 /* 공통 클래스. 두 곳 이상에서 똑같이 쓰는 조합만 둔다. */

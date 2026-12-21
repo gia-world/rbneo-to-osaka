@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/Button";
 import { ColorPicker } from "@/components/ColorPicker";
 import { ErrorText } from "@/components/Message";
+import { useFlash } from "@/lib/flash";
+import type { ColorChoice } from "@/lib/class-data";
 import type { MemberColor } from "@/lib/types";
 import { chooseColor } from "./actions";
 
@@ -13,19 +15,25 @@ export function ColorForm({
   choices,
   preview,
 }: {
-  choices: readonly { color: MemberColor; taken: boolean }[];
+  choices: readonly ColorChoice[];
   preview: boolean;
 }) {
   const router = useRouter();
+  const { setFlash } = useFlash();
   const [color, setColor] = useState<MemberColor | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
   function submit() {
-    if (!color) return setError("색을 하나 골라 주세요.");
-    if (preview) return router.push("/week");
+    if (!color) return;
+    const done = () => {
+      setFlash("색을 정했어요. 함께 달려요!");
+      router.push("/week");
+    };
+    if (preview) return done();
     startTransition(async () => {
       const message = await chooseColor(color);
+      if (!message) return done();
       setError(message);
       // 다른 멤버가 먼저 골랐으면 남은 색을 다시 보여준다.
       setColor(null);
@@ -44,8 +52,8 @@ export function ColorForm({
         }}
       />
       {error && <ErrorText>{error}</ErrorText>}
-      <Button full onClick={submit} disabled={isPending}>
-        {isPending ? "저장하는 중" : "이 색으로 시작하기"}
+      <Button full onClick={submit} disabled={!color || isPending}>
+        {isPending ? "저장하는 중" : "시작하기"}
       </Button>
     </div>
   );

@@ -1,6 +1,7 @@
 import { dayName, dayOfMonth } from "./dates.ts";
 import { isSaturdayTraining, shortTitle } from "./homework.ts";
 import type { Homework, Submission } from "./types.ts";
+import { linkTo } from "./viewer.ts";
 import { TOTAL_WEEKS, dateOf, weekOf } from "./weeks.ts";
 
 /** "어떤 숙제인가요?"에서 숙제가 아닌 기록을 고르는 값 */
@@ -179,7 +180,7 @@ export function checkRecord({
 }): RecordCheck {
   if (!hasRecordPhoto) return { result: "error", message: "기록 캡처를 먼저 추가해 주세요." };
   if (isHomework && !rpe) return { result: "error", message: "RPE를 골라 주세요." };
-  if (!isHomework && parseDistance(distanceText) === undefined) {
+  if (parseDistance(distanceText) === undefined) {
     return { result: "error", message: "거리는 숫자로 적어 주세요." };
   }
   if (!hasHeartPhoto && !nudged) return { result: "nudge" };
@@ -220,4 +221,26 @@ export function raceRecordNote(runDate: string, raceDate = dateOf(TOTAL_WEEKS, 6
   if (runDate === raceDate) return "대회 기록은 달성률에 넣지 않아요.";
   const [, month, day] = raceDate.split("-").map(Number);
   return `오사카 마라톤은 ${month}월 ${day}일에 뛴 기록으로만 올릴 수 있어요.`;
+}
+
+/**
+ * 기록을 저장한 뒤 갈 곳.
+ * - 새 기록: 그 기록이 속한 주의 위클리 (방금 채운 칸이 보이게)
+ * - 수정: 그 기록의 상세 (숙제면 숙제 상세, 개인 러닝이면 그날 먼슬리 상세)
+ */
+export function afterSaveHref({
+  editing,
+  homework,
+  runDate,
+  query,
+}: {
+  editing: boolean;
+  homework: Homework | null;
+  runDate: string;
+  query: string;
+}): string {
+  if (editing) {
+    return homework ? linkTo(`/week/${homework.id}`, query) : linkTo(`/month/${runDate}`, query);
+  }
+  return linkTo("/week", query, { week: weekOf(homework?.date ?? runDate) });
 }

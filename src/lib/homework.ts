@@ -123,3 +123,9 @@ export function completedOnLabel(homework: Homework, runDate: string): string {
   const prefix = diff > 0 ? "다음 주 " : diff < 0 ? "지난주 " : "";
   return `${prefix}${dayName(runDate)}요일에 완료`;
 }
+
+/** 기록 설명 뒤에 거리를 붙인다: "숙제 · 8km", "개인 러닝 · 5km". 거리가 없으면 그대로. */
+export function withDistance(label: string, distanceKm: number | null): string {
+  if (distanceKm === null) return label;
+  return label ? `${label} · ${distanceKm}km` : `${distanceKm}km`;
+}

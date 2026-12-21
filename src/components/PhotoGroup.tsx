@@ -69,7 +69,12 @@ export function PhotoGroup({
             className="relative aspect-square overflow-hidden rounded-inner border border-hair"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- 올리기 전 미리보기(blob:)라 최적화 대상이 아니다 */}
-            <img src={url} alt={`${title} ${i + 1}`} className="size-full object-cover" />
+            <img
+              src={url}
+              alt={`${title} ${i + 1}`}
+              loading="lazy"
+              className="size-full object-cover"
+            />
             <button
               type="button"
               aria-label={`${title} ${i + 1} 빼기`}

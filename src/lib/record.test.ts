@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  afterSaveHref,
   NOT_HOMEWORK,
   checkRecord,
   defaultHomeworkId,
@@ -175,6 +176,8 @@ test("올리기 전 확인: 기록 캡처, 숙제면 RPE, 심박은 한 번만 �
   });
   assert.deepEqual(checkRecord({ ...base, isHomework: false, rpe: null }), { result: "ok" });
   assert.equal(checkRecord({ ...base, isHomework: false, distanceText: "x" }).result, "error");
+  // 숙제여도 거리를 적을 수 있고, 적었다면 숫자여야 한다.
+  assert.equal(checkRecord({ ...base, isHomework: true, distanceText: "x" }).result, "error");
   assert.deepEqual(checkRecord({ ...base, hasHeartPhoto: false }), { result: "nudge" });
   assert.deepEqual(checkRecord({ ...base, hasHeartPhoto: false, nudged: true }), { result: "ok" });
 });
@@ -185,4 +188,24 @@ test("올린 뒤 안내", () => {
   assert.equal(recordToast(null), "숙제 외 러닝을 기록했어요");
   assert.equal(recordToast(hw("w12d6")), "대회 기록을 올렸어요");
   assert.equal(recordToast(hw("w1d4"), true), "기록을 수정했어요");
+});
+
+test("저장한 뒤: 새 기록은 그 주 위클리, 수정은 그 기록 상세", () => {
+  const w1d3 = hw("w1d3");
+  assert.equal(
+    afterSaveHref({ editing: false, homework: w1d3, runDate: "2026-12-21", query: "" }),
+    "/week?week=1",
+  );
+  assert.equal(
+    afterSaveHref({ editing: false, homework: null, runDate: "2026-12-21", query: "as=u2" }),
+    "/week?as=u2&week=3",
+  );
+  assert.equal(
+    afterSaveHref({ editing: true, homework: w1d3, runDate: "2026-12-10", query: "" }),
+    "/week/w1d3",
+  );
+  assert.equal(
+    afterSaveHref({ editing: true, homework: null, runDate: "2026-12-10", query: "" }),
+    "/month/2026-12-10",
+  );
 });

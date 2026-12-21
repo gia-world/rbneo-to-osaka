@@ -57,3 +57,8 @@ export function numberParam(value: string | string[] | undefined): number | null
   const number = Number(text);
   return text && Number.isInteger(number) ? number : null;
 }
+
+/** 사진 크게 보기의 다운로드 버튼은 코치에게만 보인다 (사진은 모두가 볼 수 있다). */
+export function canDownloadPhotos(role: Role): boolean {
+  return role === "coach";
+}

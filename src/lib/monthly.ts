@@ -1,5 +1,11 @@
 import { addMonths, dayName, dayOfMonth, monthGrid, monthName } from "./dates.ts";
-import { isAwaitingCoach, isSaturdayTraining, members, shortTitle } from "./homework.ts";
+import {
+  isAwaitingCoach,
+  isSaturdayTraining,
+  members,
+  shortTitle,
+  withDistance,
+} from "./homework.ts";
 import { achievement, percent, type Achievement } from "./homework.ts";
 import { sortComments, type RecordView } from "./detail.ts";
 import {
@@ -154,9 +160,13 @@ export type DayRecordView = RecordView & {
   moved: boolean;
 };
 
-/** "숙제", "토요 훈련", "화 숙제 대체", "지난주 일 숙제 대체", "개인 러닝 · 5km" */
+/** "숙제", "토요 훈련", "화 숙제 대체", "지난주 일 숙제 대체", "개인 러닝 · 5km", "숙제 · 8km" */
 export function runLabel(s: Submission, homework: Homework | undefined): string {
-  if (!homework) return s.distanceKm !== null ? `개인 러닝 · ${s.distanceKm}km` : "개인 러닝";
+  return withDistance(baseRunLabel(s, homework), s.distanceKm);
+}
+
+function baseRunLabel(s: Submission, homework: Homework | undefined): string {
+  if (!homework) return "개인 러닝";
   const what = isSaturdayTraining(homework) ? "훈련" : "숙제";
   if (s.runDate === homework.date) return isSaturdayTraining(homework) ? "토요 훈련" : "숙제";
   const diff = weekOf(homework.date) - weekOf(s.runDate);

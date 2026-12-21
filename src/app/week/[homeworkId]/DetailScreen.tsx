@@ -16,7 +16,7 @@ import { useFlash } from "@/lib/flash";
 import { dayIndex } from "@/lib/dates";
 import type { Homework, User } from "@/lib/types";
 import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
-import { linkTo } from "@/lib/viewer";
+import { canDownloadPhotos, linkTo } from "@/lib/viewer";
 
 export function DetailScreen({
   homeworkId,
@@ -132,6 +132,7 @@ function HomeworkDetailView({
         <p className="py-6 text-center text-sub">아직 올라온 기록이 없어요.</p>
       ) : (
         <RecordFeed
+          canDownloadPhotos={canDownloadPhotos(viewer.role)}
           records={detail.records.map((r) => feedRecord(r, query))}
           onComment={async (id, body) => {
             try {

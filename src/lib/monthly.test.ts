@@ -85,6 +85,7 @@ test("기록 이름과 이동 안내", () => {
   assert.equal(runLabel(sub("s2"), hw("w1d1")), "숙제");
   assert.equal(runLabel(sub("s22"), hw("w1d5")), "토요 훈련");
   assert.equal(runLabel(sub("s7"), undefined), "개인 러닝 · 5km");
+  assert.equal(runLabel({ ...sub("s2"), distanceKm: 8 }, hw("w1d1")), "숙제 · 8km");
   assert.equal(
     runLabel({ ...sub("s1"), runDate: "2026-12-14" }, hw("w1d1")),
     "지난주 화 숙제 대체",

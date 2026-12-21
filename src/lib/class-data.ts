@@ -164,18 +164,23 @@ export function weekDays(
     }));
 }
 
-/** 색 고르기 화면: 멤버 색 6개와, 다른 활동 중인 멤버가 이미 가진 색인지 */
+/** 색 고르기 화면: 멤버 색 6개와, 다른 활동 중인 멤버가 이미 고른 색이면 그 멤버 이름 */
 export function colorChoices(
-  rows: readonly Pick<Tables<"profiles">, "id" | "role" | "color" | "status">[],
+  rows: readonly Pick<Tables<"profiles">, "id" | "name" | "role" | "color" | "status">[],
   viewerId: string,
-): { color: MemberColor; taken: boolean }[] {
-  const taken = new Set(
+): ColorChoice[] {
+  const owners = new Map(
     rows
       .filter((r) => r.id !== viewerId && r.role === "member" && r.status === "active")
-      .map((r) => r.color),
+      .map((r) => [r.color, r.name]),
   );
-  return ([1, 2, 3, 4, 5, 6] as const).map((color) => ({ color, taken: taken.has(color) }));
+  return ([1, 2, 3, 4, 5, 6] as const).map((color) => ({
+    color,
+    takenBy: owners.get(color) ?? null,
+  }));
 }
+
+export type ColorChoice = { color: MemberColor; takenBy: string | null };
 
 /** 색을 아직 고르지 않은 멤버는 색 고르기 화면으로 보낸다. */
 export function needsColor(row: Pick<Tables<"profiles">, "role" | "color">): boolean {

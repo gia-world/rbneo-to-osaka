@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { Icon } from "./Icon";
 import { AppLink } from "./LeaveGuard";
 
 type Variant = "primary" | "soft" | "text" | "danger" | "kakao";
@@ -88,5 +89,19 @@ export function LinkButton({
         className,
       )}
     />
+  );
+}
+
+/** 바텀시트와 사진 크게 보기의 오른쪽 위 X. 글자색을 따라가서 어두운 배경에서도 쓴다. */
+export function CloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="닫기"
+      onClick={onClick}
+      className="-my-1.5 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-inner"
+    >
+      <Icon name="close" weight={2.2} />
+    </button>
   );
 }

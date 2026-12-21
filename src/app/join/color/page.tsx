@@ -17,6 +17,7 @@ export default async function ColorPage() {
     // 예시: 3번 색 멤버가 빠진 자리
     const rows = SAMPLE_USERS.filter((u) => u.id !== "u3").map((u) => ({
       id: u.id,
+      name: u.name,
       role: u.role,
       color: u.color,
       status: "active" as const,
@@ -25,7 +26,9 @@ export default async function ColorPage() {
   }
 
   const supabase = await createClient();
-  const { data: profiles } = await supabase.from("profiles").select("id, role, color, status");
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, name, role, color, status");
   const me = profiles?.find((p) => p.id === user.id);
   if (!me) redirect("/join");
   if (!needsColor(me)) redirect("/week");
@@ -37,7 +40,7 @@ function Screen(props: { choices: ReturnType<typeof colorChoices>; preview: bool
     <main className="flex flex-1 flex-col">
       <IntroScreen
         title="내 색을 골라 주세요"
-        body="달력과 현황표에서 이 색으로 내 기록이 보여요. 다른 멤버가 고른 색은 고를 수 없어요."
+        body="달력과 현황표에서 이 색으로 보여요. 이미 고른 색은 고를 수 없어요."
         action={<ColorForm {...props} />}
       />
     </main>
