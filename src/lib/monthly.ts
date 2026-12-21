@@ -268,7 +268,7 @@ export type MonthCellView = {
 };
 
 /**
- * 먼슬리 한 달 화면. who가 없으면 전체 보기 (이번 달 달성률, 멤버 전체 개인 러닝).
+ * 먼슬리 한 달 화면. who가 없으면 전체 보기 (팀 달성률, 멤버 전체 개인 러닝).
  * 달력 칸은 월요일부터 7칸씩이고 그 달이 아닌 칸은 null.
  */
 export function monthView({

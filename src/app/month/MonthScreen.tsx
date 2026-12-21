@@ -120,7 +120,7 @@ export function MonthScreen({
             {data.rate === null ? "–" : `${data.rate}%`}
           </p>
           <p className="mt-1 text-small text-sub">
-            {isAll ? "이번 달 달성률" : `${who.name} 이번 달 달성률`}
+            {isAll ? "팀 달성률" : `${who.name} 달성률`}
           </p>
           {!isAll && (
             <p className="text-small text-sub">
