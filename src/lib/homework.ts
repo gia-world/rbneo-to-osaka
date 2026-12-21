@@ -30,7 +30,10 @@ export function homeworkState(
   submissions: readonly Submission[],
   today: string,
 ): { state: HomeworkState; submission?: Submission } {
-  const submission = findSubmission(submissions, userId, homework.id);
+  const submission =
+    homework.id === FIRST_TRAINING_ID
+      ? submissions.find((s) => s.userId === userId && isFirstTraining(s))
+      : findSubmission(submissions, userId, homework.id);
   if (submission) {
     return { state: submission.runDate === homework.date ? "done" : "swapped", submission };
   }
@@ -104,9 +107,26 @@ export function members(users: readonly User[]): User[] {
 /**
  * 12월 6일은 첫 훈련 날이라 지혜님 기록 하나를 예외로 둔다 (숙제 관리에는 없다).
  * 그날의 개인 러닝은 "첫 훈련"으로 보이고, 개인 러닝 횟수에 넣지 않으며, 날짜를 바꿀 수 없다.
- * 기록할 수 있는 첫날(RECORD_FIRST_DATE, 12월 7일)보다 앞이라 위클리, 달성률에는 원래 나오지 않는다.
+ * 위클리(1주차는 12월 7일부터)에는 나오지 않지만, 달성률에는 필수 숙제 1개로 센다 (withFirstTraining).
  */
 export const FIRST_TRAINING_DATE = "2026-12-06";
+export const FIRST_TRAINING_ID = "first-training";
+
+/** 달성률에만 쓰는 12월 6일 첫 훈련 숙제. 1주차부터 함께한 멤버에게 센다. */
+const FIRST_TRAINING_HOMEWORK: Homework = {
+  id: FIRST_TRAINING_ID,
+  week: 1,
+  date: FIRST_TRAINING_DATE,
+  title: "첫 훈련",
+  description: "",
+  kind: "required",
+  edited: false,
+};
+
+/** 달성률을 셀 숙제 목록에 첫 훈련을 더한다 (전체 누적, 12월 먼슬리). 주간 숫자에는 쓰지 않는다. */
+export function withFirstTraining(homework: readonly Homework[]): Homework[] {
+  return [FIRST_TRAINING_HOMEWORK, ...homework];
+}
 
 export function isFirstTraining(s: Pick<Submission, "homeworkId" | "runDate">): boolean {
   return s.homeworkId === null && s.runDate === FIRST_TRAINING_DATE;

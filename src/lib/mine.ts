@@ -1,5 +1,11 @@
 import { dayName, dayOfMonth } from "./dates.ts";
-import { achievement, percent, personalTitle, withDistance } from "./homework.ts";
+import {
+  achievement,
+  percent,
+  personalTitle,
+  withDistance,
+  withFirstTraining,
+} from "./homework.ts";
 import { runLabel } from "./monthly.ts";
 import type { Comment, Homework, Submission, User } from "./types.ts";
 import { ACHIEVEMENT_START_WEEK, weekName, weekOf, weekRange } from "./weeks.ts";
@@ -102,7 +108,9 @@ export function mineView({
         Number(a.homeworkId === null) - Number(b.homeworkId === null),
     );
   const rated = mine.filter((s) => s.rpe !== null);
-  const rate = percent(achievement(viewer, homework, submissions, today, startWeek));
+  const rate = percent(
+    achievement(viewer, withFirstTraining(homework), submissions, today, startWeek),
+  );
 
   const groups: MineView["groups"] = [];
   for (const s of mine) {

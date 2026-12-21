@@ -8,6 +8,7 @@ import {
   members,
   shortTitle,
   withDistance,
+  withFirstTraining,
 } from "./homework.ts";
 import { achievement, percent, type Achievement } from "./homework.ts";
 import { sortComments, type RecordView } from "./detail.ts";
@@ -130,7 +131,7 @@ export function monthAchievement(
   today: string,
   startWeek = ACHIEVEMENT_START_WEEK,
 ): Achievement {
-  const inMonth = homework.filter((h) => h.date.startsWith(month));
+  const inMonth = withFirstTraining(homework).filter((h) => h.date.startsWith(month));
   return achievement(user, inMonth, submissions, today, startWeek);
 }
 
@@ -345,7 +346,7 @@ export function monthView({
   return {
     rate: percent(total),
     cumulativeRate: person
-      ? percent(achievement(person, homework, submissions, today, startWeek))
+      ? percent(achievement(person, withFirstTraining(homework), submissions, today, startWeek))
       : null,
     personalRuns: personalRuns(month, submissions, users, who ?? undefined),
     members: rates.map(({ user, score }) => ({ user, rate: percent(score) })),

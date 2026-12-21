@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { achievement, percent } from "./homework.ts";
+import { achievement, percent, withFirstTraining } from "./homework.ts";
 import { test } from "node:test";
 import { MEMBER_COLOR_ORDER } from "./types.ts";
 import {
@@ -63,12 +63,12 @@ function shortOf(id: string) {
 }
 
 test("그 달 달성률은 그 달 숙제만 센다", () => {
-  // 1주차부터 센다고 보고 확인한다.
+  // 12월은 12/6 첫 훈련(예시 데이터에는 기록이 없다) + 1주차 필수 숙제 4개 중 3개.
   const dec = monthAchievement("u1", "2026-12", H, S, "2026-12-12", 1);
-  assert.deepEqual(dec, { done: 3, due: 4 });
+  assert.deepEqual(dec, { done: 3, due: 5 });
   assert.deepEqual(monthAchievement("u1", "2027-01", H, S, "2026-12-12", 1), { done: 0, due: 0 });
-  // 기본은 3주차부터
-  assert.deepEqual(monthAchievement("u1", "2026-12", H, S, "2026-12-12"), { done: 0, due: 0 });
+  // 시작 주차가 3주차면 그 전 숙제와 첫 훈련은 넣지 않는다.
+  assert.deepEqual(monthAchievement("u1", "2026-12", H, S, "2026-12-12", 3), { done: 0, due: 0 });
 });
 
 test("개인 러닝 횟수", () => {
@@ -156,9 +156,10 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
   assert.equal(nine.text, null);
 
   const one = monthView({ ...base, month: "2026-12", who: "u1" });
-  assert.equal(one.rate, 75);
+  // 12/6 첫 훈련(예시에는 기록 없음) + 1주차 필수 4개 중 3개 = 3/5
+  assert.equal(one.rate, 60);
   // 먼슬리 달성률은 달성률 시작 주차(3주차) 설정과 상관없이 그 달 숙제 전체로 센다.
-  assert.equal(monthView({ ...base, month: "2026-12", who: "u1", startWeek: 3 }).rate, 75);
+  assert.equal(monthView({ ...base, month: "2026-12", who: "u1", startWeek: 3 }).rate, 60);
   assert.equal(one.personalRuns, 1);
   assert.deepEqual(one.cells.find((c) => c?.date === "2026-12-08")!.text, {
     main: "→ 수",
@@ -175,10 +176,14 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
   // 개인 보기는 그 달 달성률 아래에 전체 누적 달성률도 준다.
   const janOne = monthView({ ...base, today: "2027-01-10", month: "2027-01", who: "u1" });
   const u1 = SAMPLE_USERS.find((u) => u.id === "u1")!;
-  assert.equal(janOne.cumulativeRate, percent(achievement(u1, H, S, "2027-01-10", 1)));
+  // 누적에는 12/6 첫 훈련도 들어간다.
+  assert.equal(
+    janOne.cumulativeRate,
+    percent(achievement(u1, withFirstTraining(H), S, "2027-01-10", 1)),
+  );
   // 예시 데이터는 1월 숙제가 없어서 그 달 달성률은 없지만, 12월까지의 누적은 보인다.
   assert.equal(janOne.rate, null);
-  assert.equal(janOne.cumulativeRate, 42);
+  assert.equal(janOne.cumulativeRate, 38);
 
   const feb = monthView({ ...base, month: "2027-02", who: null });
   assert.equal(feb.rate, null);

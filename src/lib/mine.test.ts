@@ -91,7 +91,7 @@ test("내 기록: 요약은 전체로, 카드는 최근 날짜부터 주차로 �
   );
   assert.equal(personal.count, "6회"); // 요약은 필터와 상관없다
   assert.equal(mineView({ ...base, filter: "homework" }).groups.flatMap((g) => g.cards).length, 5);
-  // 기본은 3주차부터라 아직 셀 숙제가 없다.
+  // 시작 주차가 3주차면 아직 셀 숙제가 없다.
   assert.equal(all.rate === "–", false);
-  assert.equal(mineView({ ...base, filter: "all" }).rate, "–");
+  assert.equal(mineView({ ...base, filter: "all", startWeek: 3 }).rate, "–");
 });

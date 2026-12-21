@@ -1,10 +1,10 @@
 export const TOTAL_WEEKS = 12;
 
 /**
- * 달성률을 세기 시작하는 주차. 앱을 쓰기 시작한 3주차(2026-12-21)부터 센다.
- * 멤버들이 예전 기록까지 다 올리면 1로 바꿔 전체 기록으로 계산한다.
+ * 달성률을 세기 시작하는 주차. 처음(12월 6일 첫 훈련과 1주차)부터 센다.
+ * DB의 app_settings.achievement_start_week가 있으면 그 값을 따른다.
  */
-export const ACHIEVEMENT_START_WEEK = 3;
+export const ACHIEVEMENT_START_WEEK = 1;
 /**
  * 코치 코멘트 대기로 세기 시작하는 주차. 2주차까지 기록은 앱이 생기기 전이라
  * 대기 수(전체, 주차별)와 카드의 "코멘트 대기" 표시에서 뺀다.

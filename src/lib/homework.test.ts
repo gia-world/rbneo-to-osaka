@@ -9,6 +9,7 @@ import {
   percent,
   shortTitle,
   teamAchievement,
+  withFirstTraining,
 } from "./homework.ts";
 import { SAMPLE_COMMENTS, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import type { Homework, Submission } from "./types.ts";
@@ -41,16 +42,16 @@ test("달성률은 오늘 숙제까지 넣어서 계산한다", () => {
   assert.deepEqual(from1("u2"), { done: 4, due: 4 });
 });
 
-test("달성률은 시작 주차(3주차, 2026-12-21)부터 센다", () => {
-  assert.equal(ACHIEVEMENT_START_WEEK, 3);
-  assert.equal(dateOf(ACHIEVEMENT_START_WEEK, 0), "2026-12-21");
-  // 1~2주차 숙제는 기본값으로 넣지 않는다.
-  assert.deepEqual(achievement("u1", SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, "2026-12-21"), {
+test("달성률은 기본으로 처음(1주차)부터 세고, 시작 주차를 정하면 그 주부터 센다", () => {
+  assert.equal(ACHIEVEMENT_START_WEEK, 1);
+  assert.equal(dateOf(3, 0), "2026-12-21");
+  // 시작 주차가 3이면 1~2주차 숙제는 넣지 않는다.
+  assert.deepEqual(achievement("u1", SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, "2026-12-21", 3), {
     done: 0,
     due: 0,
   });
   // 3주차 화요일이 되면 그 숙제부터 넣는다.
-  assert.deepEqual(achievement("u1", SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, "2026-12-22"), {
+  assert.deepEqual(achievement("u1", SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, "2026-12-22", 3), {
     done: 0,
     due: 1,
   });
@@ -84,8 +85,8 @@ test("팀 달성률은 멤버만 합친다", () => {
   const team = teamAchievement(SAMPLE_USERS, week1, SAMPLE_SUBMISSIONS, TODAY, 1);
   assert.deepEqual(team, { done: 19, due: 24 });
   assert.equal(percent(team), 79);
-  // 기본 시작 주차(3주차) 전이라 1주차는 세지 않는다.
-  assert.deepEqual(teamAchievement(SAMPLE_USERS, week1, SAMPLE_SUBMISSIONS, TODAY), {
+  // 시작 주차가 3주차면 1주차는 세지 않는다.
+  assert.deepEqual(teamAchievement(SAMPLE_USERS, week1, SAMPLE_SUBMISSIONS, TODAY, 3), {
     done: 0,
     due: 0,
   });
@@ -120,9 +121,35 @@ test("짧은 이름", () => {
 });
 
 test("선택·휴식 숙제는 해도 달성률이 오르지 않는다", () => {
-  const optional: Homework = { ...hw("w1d2") };
-  const sub: Submission = { ...SAMPLE_SUBMISSIONS[0], userId: "u9", homeworkId: optional.id };
+  const optional: Homework = { ...hw("w1d2"), kind: "optional" };
+  const sub: Submission = {
+    ...SAMPLE_SUBMISSIONS[0],
+    userId: "u9",
+    homeworkId: optional.id,
+    countsAsRequired: false,
+  };
   assert.deepEqual(achievement("u9", [optional], [sub], TODAY), { done: 0, due: 0 });
+});
+
+test("12월 6일 첫 훈련은 달성률에 필수 숙제 1개로 센다", () => {
+  const first: Submission = {
+    ...SAMPLE_SUBMISSIONS[0],
+    id: "first",
+    userId: "u1",
+    homeworkId: null,
+    runDate: "2026-12-06",
+  };
+  const withFirst = withFirstTraining([]);
+  assert.deepEqual(achievement("u1", withFirst, [first], "2026-12-06"), { done: 1, due: 1 });
+  // 안 한 멤버는 놓친 숙제로 센다.
+  assert.deepEqual(achievement("u2", withFirst, [first], "2026-12-07"), { done: 0, due: 1 });
+  // 2주차에 들어온 멤버에게는 세지 않는다.
+  assert.deepEqual(achievement({ id: "u2", startWeek: 2 }, withFirst, [first], "2026-12-07"), {
+    done: 0,
+    due: 0,
+  });
+  // 목록에 더하지 않으면 (주간 숫자) 세지 않는다.
+  assert.deepEqual(achievement("u1", [], [first], "2026-12-07"), { done: 0, due: 0 });
 });
 
 test("첫 훈련은 12월 6일의 개인 러닝만", () => {
