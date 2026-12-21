@@ -65,7 +65,9 @@ function weekHomework(data: WeeklyData): Homework[] {
 }
 
 function awaiting(data: WeeklyData): Submission[] {
-  return data.submissions.filter((s) => isAwaitingCoach(s, data.comments, data.users));
+  return data.submissions.filter((s) =>
+    isAwaitingCoach(s, data.comments, data.users, data.homework),
+  );
 }
 
 /** 위클리 카드에 붙는 상태 글자. 멤버는 내 상태, 코치는 코멘트 대기, 스탭은 완료 인원. */

@@ -121,9 +121,13 @@ export function isAwaitingCoach(
   submission: Submission,
   comments: readonly Comment[],
   users: readonly User[],
+  homework: readonly Pick<Homework, "id" | "week">[],
 ): boolean {
   if (submission.homeworkId === null) return false;
-  if (weekOf(submission.runDate) < COMMENT_WAIT_START_WEEK) return false;
+  // 숙제 주차로 판단한다: 1~2주차 숙제는 3주차 뒤에 대체해 올려도 대기가 아니다.
+  const week =
+    homework.find((h) => h.id === submission.homeworkId)?.week ?? weekOf(submission.runDate);
+  if (week < COMMENT_WAIT_START_WEEK) return false;
   const coachIds = new Set(users.filter((u) => u.role === "coach").map((u) => u.id));
   return !comments.some((c) => c.submissionId === submission.id && coachIds.has(c.authorId));
 }

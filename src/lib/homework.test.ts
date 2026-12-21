@@ -94,17 +94,22 @@ test("팀 달성률은 멤버만 합친다", () => {
 
 test("코치 코멘트가 없는 숙제 기록만 코멘트 대기, 개인 러닝은 뺀다", () => {
   const byId = (id: string) => SAMPLE_SUBMISSIONS.find((s) => s.id === id)!;
-  // 3주차로 옮겨서 본다 (2주차까지는 대기로 세지 않는다).
-  const week3 = (s: (typeof SAMPLE_SUBMISSIONS)[number]) => ({ ...s, runDate: "2026-12-22" });
-  assert.equal(isAwaitingCoach(week3(byId("s1")), SAMPLE_COMMENTS, SAMPLE_USERS), false);
-  assert.equal(isAwaitingCoach(week3(byId("s4")), SAMPLE_COMMENTS, SAMPLE_USERS), true);
-  // 앱이 생기기 전인 1~2주차 기록은 코멘트가 없어도 대기가 아니다.
-  assert.equal(isAwaitingCoach(byId("s4"), SAMPLE_COMMENTS, SAMPLE_USERS), false);
+  // 숙제를 3주차로 옮겨서 본다 (2주차 숙제까지는 대기로 세지 않는다).
+  const week3 = SAMPLE_HOMEWORK.map((h) => ({ ...h, week: h.week + 2 }));
+  const wait = (s: Submission, comments = SAMPLE_COMMENTS, homework: readonly Homework[] = week3) =>
+    isAwaitingCoach(s, comments, SAMPLE_USERS, homework);
+  assert.equal(wait(byId("s1")), false);
+  assert.equal(wait(byId("s4")), true);
+  // 앱이 생기기 전인 1~2주차 숙제 기록은 코멘트가 없어도 대기가 아니다.
+  assert.equal(wait(byId("s4"), SAMPLE_COMMENTS, SAMPLE_HOMEWORK), false);
+  // 1~2주차 숙제를 3주차 이후에 대체해 올려도 숙제 주차 기준이라 대기가 아니다.
+  const lateSwap = { ...byId("s4"), runDate: "2026-12-23" };
+  assert.equal(wait(lateSwap, SAMPLE_COMMENTS, SAMPLE_HOMEWORK), false);
   const personal = SAMPLE_SUBMISSIONS.find((s) => s.homeworkId === null)!;
-  assert.equal(isAwaitingCoach(personal, SAMPLE_COMMENTS, SAMPLE_USERS), false);
+  assert.equal(wait(personal), false);
   // 스탭 코멘트만 있으면 대기로 남는다.
   const staffOnly = [{ id: "x", submissionId: "s4", authorId: "staff1", body: "", createdAt: "" }];
-  assert.equal(isAwaitingCoach(week3(byId("s4")), staffOnly, SAMPLE_USERS), true);
+  assert.equal(wait(byId("s4"), staffOnly), true);
 });
 
 test("짧은 이름", () => {

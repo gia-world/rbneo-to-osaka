@@ -93,7 +93,7 @@ export function homeworkDetail({
   const records = submissions
     .filter((s) => s.homeworkId === homework.id && order.has(s.userId))
     .map((s): RecordView => {
-      const awaiting = isCoach && isAwaitingCoach(s, comments, users);
+      const awaiting = isCoach && isAwaitingCoach(s, comments, users, [homework]);
       return {
         submission: s,
         user: team[order.get(s.userId)!],

@@ -226,7 +226,7 @@ export function dayRecords({
         submission: s,
         user: team[order.get(s.userId)!],
         note: moved ? "" : runLabel(s, hw),
-        awaiting: !moved && isCoach && isAwaitingCoach(s, comments, users),
+        awaiting: !moved && isCoach && isAwaitingCoach(s, comments, users, hw ? [hw] : []),
         canEdit: !moved && viewer.role === "member" && s.userId === viewer.id,
         photos: s.photos.filter((p) => p.url),
         comments: sortComments(
