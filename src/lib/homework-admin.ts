@@ -1,6 +1,6 @@
 import { dayName } from "./dates.ts";
 import type { Homework, HomeworkKind, Submission, Week } from "./types.ts";
-import { TOTAL_WEEKS, dateOf } from "./weeks.ts";
+import { TOTAL_WEEKS, dateOf, weekOf } from "./weeks.ts";
 
 /** 숙제 관리에서 코치가 고를 수 있는 종류. 대회 날은 정해져 있어서 바꾸지 않는다. */
 export type EditableKind = Exclude<HomeworkKind, "race">;
@@ -104,19 +104,70 @@ export function parseHomeworkTable(
 }
 
 /** 직접 입력을 시작할 때: 7일 모두 빈 필수 숙제. */
-export function blankDays(): DayDraft[] {
-  return Array.from({ length: 7 }, () => ({ title: "", description: "", kind: "required" }));
+export function blankDays(week = 1): DayDraft[] {
+  return withRaceDay(
+    week,
+    Array.from({ length: 7 }, () => ({ title: "", description: "", kind: "required" as const })),
+  );
 }
 
 export function registeredWeeks(homework: readonly Homework[]): number[] {
   return [...new Set(homework.map((h) => h.week))].sort((a, b) => a - b);
 }
 
-/** 숙제 관리를 처음 열면: 아직 숙제가 없는 첫 주. 모두 있으면 마지막 주. */
-export function defaultAdminWeek(homework: readonly Homework[]): number {
+/**
+ * 숙제 관리를 메뉴로 열면: 아직 숙제가 없는 가장 가까운 주. 거리가 같으면 뒤의 주(숙제는 미리 내니까).
+ * 모두 있으면 이번 주.
+ */
+export function defaultAdminWeek(homework: readonly Homework[], today: string): number {
   const registered = new Set(registeredWeeks(homework));
-  for (let week = 1; week <= TOTAL_WEEKS; week++) if (!registered.has(week)) return week;
-  return TOTAL_WEEKS;
+  const current = weekOf(today);
+  let best: number | null = null;
+  for (let week = 1; week <= TOTAL_WEEKS; week++) {
+    if (registered.has(week)) continue;
+    if (best === null || Math.abs(week - current) <= Math.abs(best - current)) best = week;
+  }
+  return best ?? current;
+}
+
+/** 그 주 월요일 0시가 지나면 시작한 주. 시작한 주는 요일을 옮길 수 없고 표를 다시 붙여넣을 수 없다. */
+export function hasWeekStarted(week: number, today: string): boolean {
+  return today >= dateOf(week, 0);
+}
+
+export const RACE_TITLE = "오사카 마라톤";
+
+/** 12주차 일요일은 대회 칸으로 고정이라 숙제 관리에서 바꿀 수 없다. */
+export function isRaceSlot(week: number, dayIndex: number): boolean {
+  return week === TOTAL_WEEKS && dayIndex === 6;
+}
+
+/** 12주차면 일요일 칸을 대회로 바꿔 둔다. 이미 있던 대회 숙제가 있으면 그대로 쓴다. */
+export function withRaceDay(
+  week: number,
+  days: readonly DayDraft[],
+  current: readonly DayDraft[] = [],
+): DayDraft[] {
+  if (week !== TOTAL_WEEKS) return [...days];
+  const race = current.find((d) => d.kind === "race") ?? {
+    title: RACE_TITLE,
+    description: "",
+    kind: "race" as const,
+  };
+  return days.map((d, i) => (isRaceSlot(week, i) ? race : d));
+}
+
+/**
+ * 시작 전 주에 표를 다시 붙여넣으면 7일 내용을 한 번에 바꾼다.
+ * 요일마다 원래 숙제 id를 이어받아, 기록이 연결된 요일도 같은 숙제로 남는다.
+ */
+export function repasteDays(
+  week: number,
+  current: readonly DayDraft[],
+  pasted: readonly DayDraft[],
+): DayDraft[] {
+  const days = pasted.map((d, i) => (current[i]?.id ? { ...d, id: current[i].id } : { ...d }));
+  return withRaceDay(week, days, current);
 }
 
 /** 등록된 주는 저장된 내용으로, 없는 주는 null (붙여넣기나 직접 입력부터 시작). */

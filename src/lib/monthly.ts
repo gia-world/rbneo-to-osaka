@@ -286,6 +286,8 @@ export function monthView({
   startWeek?: number;
 }): {
   rate: number | null;
+  /** 개인 보기에서만: 그 멤버의 전체 누적 달성률 (모든 달) */
+  cumulativeRate: number | null;
   personalRuns: number;
   members: { user: User; rate: number | null }[];
   cells: (MonthCellView | null)[];
@@ -333,8 +335,13 @@ export function monthView({
       };
     });
 
+  const person = who ? team.find((u) => u.id === who) : undefined;
+
   return {
     rate: percent(total),
+    cumulativeRate: person
+      ? percent(achievement(person, homework, submissions, today, startWeek))
+      : null,
     personalRuns: personalRuns(month, submissions, users, who ?? undefined),
     members: rates.map(({ user, score }) => ({ user, rate: percent(score) })),
     cells,

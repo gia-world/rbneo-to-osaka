@@ -30,6 +30,7 @@ export function JoinForm({ code, defaultName }: { code: string; defaultName: str
     >
       <Input
         label="이름"
+        placeholder="예: 김러너"
         value={name}
         autoComplete="name"
         onChange={(e) => {
@@ -37,6 +38,7 @@ export function JoinForm({ code, defaultName }: { code: string; defaultName: str
           setError("");
         }}
       />
+      <p className="-mt-1 text-small text-sub">한글 2~4글자</p>
       {error && <ErrorText>{error}</ErrorText>}
       <Button full type="submit" disabled={isPending}>
         {isPending ? "들어가는 중" : "시작하기"}

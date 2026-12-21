@@ -5,7 +5,14 @@ import { homeworkSubtitle } from "./detail.ts";
 import { homeworkChoices, raceRecordNote } from "./record.ts";
 import { weeklyCards, weeklyRateNote, weeklySummary } from "./weekly.ts";
 import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
-import { CLOSED_FROM, RACE_DATE, READ_ONLY_FROM, seasonMode } from "./season.ts";
+import {
+  CLOSED_FROM,
+  CLOSED_SCREEN,
+  closingNote,
+  RACE_DATE,
+  READ_ONLY_FROM,
+  seasonMode,
+} from "./season.ts";
 import { moveDay, weekDraft } from "./homework-admin.ts";
 
 test("중간에 들어온 멤버는 들어온 주차부터 달성률을 센다", () => {
@@ -115,4 +122,13 @@ test("스탭 위클리 1~2주차에는 언제부터 세는지 알려준다", () 
   assert.equal(weeklySummary({ ...data, week: 2 }).value, "–");
   assert.equal(weeklyRateNote({ ...data, week: 3 }), null);
   assert.equal(weeklyRateNote({ ...data, week: 1, viewer: SAMPLE_USERS[0] }), null);
+});
+
+test("보기 전용 위클리 안내: 4월 1일에 닫힌다고 알리고, 코치에게는 사진 저장을 더한다", () => {
+  assert.equal(closingNote("member"), "4월 1일에 앱이 닫혀요.");
+  assert.equal(closingNote("staff"), "4월 1일에 앱이 닫혀요.");
+  assert.equal(closingNote("coach"), "4월 1일에 앱이 닫혀요. 필요한 사진은 그 전에 저장해 주세요.");
+  assert.equal(CLOSED_SCREEN.title, "훈련 인증 보드는 3월 31일에 닫혔어요");
+  assert.equal(seasonMode("2027-03-31"), "readOnly");
+  assert.equal(seasonMode(CLOSED_FROM), "closed");
 });

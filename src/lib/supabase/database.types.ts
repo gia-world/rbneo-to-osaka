@@ -214,6 +214,7 @@ export type Database = {
       submissions: {
         Row: {
           coach_comment_seen_at: string | null;
+          coach_seen_at: string | null;
           counts_as_required: boolean;
           created_at: string;
           distance_km: number | null;
@@ -227,6 +228,7 @@ export type Database = {
         };
         Insert: {
           coach_comment_seen_at?: string | null;
+          coach_seen_at?: string | null;
           counts_as_required?: boolean;
           created_at?: string;
           distance_km?: number | null;
@@ -240,6 +242,7 @@ export type Database = {
         };
         Update: {
           coach_comment_seen_at?: string | null;
+          coach_seen_at?: string | null;
           counts_as_required?: boolean;
           created_at?: string;
           distance_km?: number | null;
@@ -317,6 +320,10 @@ export type Database = {
       kst_today: { Args: Record<PropertyKey, never>; Returns: string };
       mark_coach_comments_seen: {
         Args: { p_submission_id: string };
+        Returns: undefined;
+      };
+      mark_seen_by_coach: {
+        Args: { p_submission_ids: string[] };
         Returns: undefined;
       };
       my_role: {

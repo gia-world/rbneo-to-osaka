@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SeasonMode } from "@/lib/season";
+import { CLOSED_SCREEN, type SeasonMode } from "@/lib/season";
 import type { Role } from "@/lib/types";
 import { BottomNav, type Tab } from "./BottomNav";
 import { IntroScreen } from "./IntroScreen";
@@ -27,10 +27,7 @@ export function PageShell({
   if (mode === "closed") {
     return (
       <main className="flex flex-1 flex-col">
-        <IntroScreen
-          title="훈련 인증 보드가 닫혔어요"
-          body="오사카 마라톤까지 함께해 주셔서 고마워요."
-        />
+        <IntroScreen {...CLOSED_SCREEN} />
       </main>
     );
   }

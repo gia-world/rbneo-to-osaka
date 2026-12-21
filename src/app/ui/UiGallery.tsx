@@ -23,6 +23,7 @@ import { ErrorText, Notice, Toast } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
 import { PhotoGroup } from "@/components/PhotoGroup";
+import { ReplyBell } from "@/components/ReplyBell";
 import { PhotoTiles } from "@/components/PhotoTiles";
 import { ProgressBar } from "@/components/ProgressBar";
 import { RecordCard, RecordMemo } from "@/components/RecordCard";
@@ -382,6 +383,46 @@ export function UiGallery() {
           onChange={() => {}}
           onMove={() => {}}
         />
+        <DayEditor
+          dayIndex={2}
+          dayNumber={23}
+          title="Zone 2 12km"
+          description="시작한 주라 요일은 옮길 수 없어요"
+          kind="required"
+          isOpen
+          canMove={false}
+          onToggle={() => {}}
+          onChange={() => {}}
+          onMove={() => {}}
+        />
+      </Section>
+
+      <Section title="ReplyBell (코치 답글 알림)">
+        <div className="flex items-center gap-6">
+          <ReplyBell
+            unread={1}
+            label="답글 알림, 새 답글 1개"
+            rows={[
+              {
+                id: "r1",
+                color: 1,
+                head: "지혜 · 12/23 인터벌에 답글",
+                text: "감사합니다! 다음 주에도 이 페이스로 해 볼게요.",
+                unread: true,
+                href: "/ui",
+              },
+              {
+                id: "r2",
+                color: 3,
+                head: "민수 · 12/20 27.2km에 답글",
+                text: "네, 다음엔 보급 챙길게요.",
+                unread: false,
+                href: "/ui",
+              },
+            ]}
+          />
+          <ReplyBell unread={0} label="답글 알림" rows={[]} />
+        </div>
       </Section>
 
       <Section title="IntroScreen">
@@ -474,6 +515,7 @@ export function UiGallery() {
           records={[
             {
               id: "demo-1",
+              runDate: "2026-12-09",
               name: "지혜",
               color: 1,
               note: "화 숙제 대체",
@@ -492,6 +534,7 @@ export function UiGallery() {
             },
             {
               id: "demo-2",
+              runDate: "2026-12-09",
               name: "멤버 2",
               color: 2,
               note: "",
@@ -562,6 +605,7 @@ export function UiGallery() {
         >
           {/* canDownload: 코치에게만 크게 보기에 사진 저장 버튼 */}
           <PhotoTiles
+            runDate="2026-12-09"
             owner="멤버 2"
             canDownload
             photos={[

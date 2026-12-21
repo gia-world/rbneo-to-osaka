@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { achievement, percent } from "./homework.ts";
 import { test } from "node:test";
 import {
   canOpenDay,
@@ -160,6 +161,21 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
     main: "→ 수",
     sub: "",
   });
+
+  // 막대는 멤버 자리 순서(컬러 순서), 달력 칸 안 동그라미 순서와 같다.
+  assert.deepEqual(
+    all.members.map((m) => m.user.color),
+    [1, 2, 3, 4, 5, 6],
+  );
+  assert.equal(all.cumulativeRate, null);
+
+  // 개인 보기는 그 달 달성률 아래에 전체 누적 달성률도 준다.
+  const janOne = monthView({ ...base, today: "2027-01-10", month: "2027-01", who: "u1" });
+  const u1 = SAMPLE_USERS.find((u) => u.id === "u1")!;
+  assert.equal(janOne.cumulativeRate, percent(achievement(u1, H, S, "2027-01-10", 1)));
+  // 예시 데이터는 1월 숙제가 없어서 그 달 달성률은 없지만, 12월까지의 누적은 보인다.
+  assert.equal(janOne.rate, null);
+  assert.equal(janOne.cumulativeRate, 42);
 
   const feb = monthView({ ...base, month: "2027-02", who: null });
   assert.equal(feb.rate, null);

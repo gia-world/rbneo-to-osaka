@@ -6,6 +6,9 @@ import {
   blankDays,
   checkWeekDraft,
   defaultAdminWeek,
+  hasWeekStarted,
+  isRaceSlot,
+  repasteDays,
   guessKind,
   isWeekDraftChanged,
   kindChangesWithRecords,
@@ -68,9 +71,16 @@ test("7칸이 맞지 않으면 등록하지 않고 확인을 부탁한다", () =
   assert.equal(parseHomeworkTable("  ").ok, false);
 });
 
-test("숙제 관리는 아직 숙제가 없는 첫 주부터 연다", () => {
+test("숙제 관리는 아직 숙제가 없는 가장 가까운 주부터 연다", () => {
   // 예시 데이터는 1, 2, 3, 12주차가 등록돼 있다.
-  assert.equal(defaultAdminWeek(SAMPLE_HOMEWORK), 4);
+  assert.equal(defaultAdminWeek(SAMPLE_HOMEWORK, "2026-12-21"), 4);
+  assert.equal(defaultAdminWeek(SAMPLE_HOMEWORK, "2027-02-23"), 11);
+  // 2주차만 빠졌다면 3주차에서 2주차와 4주차가 같은 거리라 뒤의 주.
+  const gap = SAMPLE_HOMEWORK.filter((h) => h.week !== 2 && h.week !== 4);
+  assert.equal(defaultAdminWeek(gap, "2026-12-21"), 4);
+  // 모두 등록돼 있으면 이번 주.
+  const all = Array.from({ length: 12 }, (_, i) => ({ ...SAMPLE_HOMEWORK[0], week: i + 1 }));
+  assert.equal(defaultAdminWeek(all, "2026-12-21"), 3);
   assert.equal(weekDraft(4, SAMPLE_HOMEWORK, SAMPLE_WEEKS), null);
   const week1 = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
   assert.equal(week1.days.length, 7);
@@ -180,4 +190,31 @@ test("새로 등록한 숙제 id가 이미 있으면 겹치지 않게 만든다"
   const { homework } = applyWeekDraft(1, { ...draft, days }, SAMPLE_HOMEWORK, SAMPLE_WEEKS);
   assert.ok(homework.some((h) => h.id === "w1d0-2" && h.title === "조깅"));
   assert.equal(homework.filter((h) => h.week === 1).length, 7);
+});
+
+test("주가 시작되면 요일을 옮길 수 없다 (그 주 월요일 0시부터)", () => {
+  assert.equal(hasWeekStarted(4, "2026-12-27"), false);
+  assert.equal(hasWeekStarted(4, "2026-12-28"), true);
+});
+
+test("12주차 일요일은 대회 칸으로 고정한다", () => {
+  const days = blankDays(12);
+  assert.equal(days[6].kind, "race");
+  assert.equal(days[6].title, "오사카 마라톤");
+  assert.equal(blankDays(4)[6].kind, "required");
+  assert.equal(isRaceSlot(12, 6), true);
+  assert.equal(isRaceSlot(11, 6), false);
+});
+
+test("표 다시 붙여넣기: 요일마다 원래 숙제 id를 이어받고 대회 칸은 그대로", () => {
+  const current = weekDraft(12, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!.days;
+  const pasted = parseHomeworkTable("a\tb\tc\td\te\tf\tg");
+  assert.ok(pasted.ok);
+  const days = repasteDays(12, current, pasted.ok ? pasted.days : []);
+  assert.deepEqual(
+    days.map((d) => d.id),
+    current.map((d) => d.id),
+  );
+  assert.equal(days[0].title, "a");
+  assert.deepEqual(days[6], current[6]);
 });

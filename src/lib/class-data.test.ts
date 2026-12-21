@@ -4,6 +4,7 @@ import {
   colorChoices,
   needsColor,
   photoPaths,
+  seenByCoach,
   seenCoachComments,
   toComments,
   toHomework,
@@ -85,6 +86,7 @@ const subRow = (id: string, seen: string | null = null): Tables<"submissions"> =
   memo: "",
   counts_as_required: true,
   coach_comment_seen_at: seen,
+  coach_seen_at: null,
   created_at: "2026-12-22T12:00:00Z",
   updated_at: "",
 });
@@ -151,6 +153,10 @@ test("내 기록을 마지막으로 연 뒤에 달린 코치 코멘트만 새 �
   const rows = [subRow("s1", "2026-12-22T20:00:00Z")];
   assert.deepEqual(seenCoachComments("m1", rows, comments, users), ["old"]);
   assert.deepEqual(seenCoachComments("someone", rows, comments, users), []);
+  // 코치가 그 기록을 연 시각(coach_seen_at) 전에 달린 코멘트는 코치가 읽었다.
+  const opened = [{ ...subRow("s1"), coach_seen_at: "2026-12-22T20:00:00Z" }];
+  assert.deepEqual(seenByCoach(opened, comments).sort(), ["mine", "old"]);
+  assert.deepEqual(seenByCoach(rows, comments), []);
 });
 
 test("숙제 관리 저장: DB에 없던 숙제는 id를 비운다", () => {

@@ -154,7 +154,7 @@ export function weeklySummary(data: WeeklyData): { value: string; label: string 
   const { viewer, users, submissions, today } = data;
 
   if (viewer.role === "coach") {
-    return { value: String(awaiting(data).length), label: "코멘트 대기" };
+    return { value: String(awaiting(data).length), label: "코멘트 대기 (전체)" };
   }
 
   const homework = weekHomework(data);

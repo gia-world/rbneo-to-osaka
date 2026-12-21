@@ -8,14 +8,16 @@ import { KindBadge } from "@/components/KindBadge";
 import { FlashToast } from "@/components/FlashToast";
 import { MemberLegend } from "@/components/MemberLegend";
 import { Notice } from "@/components/Message";
+import { ReplyBell } from "@/components/ReplyBell";
 import { NewDot } from "@/components/NewDot";
 import { PageShell } from "@/components/PageShell";
 import { Stat } from "@/components/Stat";
 import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
+import { bellLabel, coachReplies, unreadReplyCount } from "@/lib/replies";
 import { useClassStore } from "@/lib/class-store";
 import type { User } from "@/lib/types";
-import { READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
+import { closingNote, READ_ONLY_NOTICE, seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 import {
   memberLegend,
@@ -37,7 +39,8 @@ export function WeekScreen({
   initialWeek: number;
 }) {
   const router = useRouter();
-  const { settings, users, weeks, homework, submissions, comments, seenComments } = useClassStore();
+  const { settings, users, weeks, homework, submissions, comments, seenComments, seenReplies } =
+    useClassStore();
   const [week, setWeek] = useState(initialWeek);
 
   function changeWeek(next: number) {
@@ -62,6 +65,11 @@ export function WeekScreen({
   const rateNote = weeklyRateNote(data);
   const others = viewer.role === "coach" ? otherWeeksAwaiting(data) : [];
   const goal = weeks.find((w) => w.week === week)?.goal;
+  const replies =
+    viewer.role === "coach"
+      ? coachReplies({ users, homework, submissions, comments, seen: seenReplies })
+      : [];
+  const unreadReplies = unreadReplyCount(replies);
   const registeredWeeks = [...new Set(homework.map((h) => h.week))];
 
   return (
@@ -73,9 +81,27 @@ export function WeekScreen({
       header={
         <>
           <h1 className="sr-only">위클리</h1>
-          <p className="flex min-h-11 items-center text-small text-sub">
-            <span className="num text-title">{settings.className}</span>&nbsp;· 오사카 마라톤 2027
-          </p>
+          <div className="flex min-h-11 items-center justify-between gap-2">
+            <p className="text-small text-sub">
+              <span className="num text-title">{settings.className}</span>&nbsp;· 오사카 마라톤 2027
+            </p>
+            {viewer.role === "coach" && (
+              <ReplyBell
+                unread={unreadReplies}
+                label={bellLabel(unreadReplies)}
+                rows={replies.map((r) => ({
+                  id: r.commentId,
+                  color: r.color,
+                  head: r.head,
+                  text: r.text,
+                  unread: r.unread,
+                  href: r.homeworkId
+                    ? linkTo(`/week/${r.homeworkId}`, query)
+                    : linkTo(`/month/${r.runDate}`, query),
+                }))}
+              />
+            )}
+          </div>
           <div className="mt-0.5 flex items-end justify-between">
             <div className="-ml-3">
               <WeekPicker week={week} registeredWeeks={registeredWeeks} onChange={changeWeek} />
@@ -86,22 +112,25 @@ export function WeekScreen({
       }
     >
       {seasonMode(today, settings.readOnlyFrom) === "readOnly" && (
-        <Notice>{READ_ONLY_NOTICE.week}</Notice>
+        <Notice>
+          {READ_ONLY_NOTICE.week}
+          <span className="mt-1 block text-sub">{closingNote(viewer.role)}</span>
+        </Notice>
       )}
       {others.length > 0 && (
-        <Notice
-          action={
-            <span className="flex flex-wrap justify-end">
-              {others.map((o) => (
-                <LinkButton key={o.week} onClick={() => changeWeek(o.week)}>
-                  {o.week}주차 {o.count}
-                </LinkButton>
-              ))}
-            </span>
-          }
-        >
-          다른 주에도 코멘트 대기가 있어요
-        </Notice>
+        // 위 숫자는 모든 주차 합계. 지금 보는 주가 아닌 주의 대기는 주차별 버튼으로 옮겨 간다.
+        <div className="mx-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span className="text-small text-sub">다른 주에도 대기가 있어요</span>
+          {others.map((o) => (
+            <LinkButton
+              key={o.week}
+              aria-label={`${o.week}주차로 가기, 코멘트 대기 ${o.count}개`}
+              onClick={() => changeWeek(o.week)}
+            >
+              {o.week}주차 {o.count}
+            </LinkButton>
+          ))}
+        </div>
       )}
 
       {cards.length > 0 ? (

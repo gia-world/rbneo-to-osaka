@@ -12,6 +12,7 @@ const PATHS = {
   sheet: "M5 4h14v16H5zM9 9h6M9 13h6",
   close: "M6 6l12 12M18 6L6 18",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -102,15 +102,15 @@ test("멤버 헤더: 그 주 필수 숙제 중 완료한 수 (미리 한 숙제�
 });
 
 test("코치 헤더는 모든 주차의 코멘트 대기, 다른 주의 대기는 따로 알려준다", () => {
-  assert.deepEqual(weeklySummary(later("coach")), { value: "35", label: "코멘트 대기" });
-  assert.deepEqual(weeklySummary(later("coach", 7)), { value: "35", label: "코멘트 대기" });
+  assert.deepEqual(weeklySummary(later("coach")), { value: "35", label: "코멘트 대기 (전체)" });
+  assert.deepEqual(weeklySummary(later("coach", 7)), { value: "35", label: "코멘트 대기 (전체)" });
   assert.deepEqual(otherWeeksAwaiting(later("coach")), [{ week: 4, count: 18 }]);
   assert.deepEqual(otherWeeksAwaiting(later("coach", 5)), [
     { week: 3, count: 17 },
     { week: 4, count: 18 },
   ]);
   // 1~2주차 기록은 앱이 생기기 전이라 세지 않는다.
-  assert.deepEqual(weeklySummary(data("coach")), { value: "0", label: "코멘트 대기" });
+  assert.deepEqual(weeklySummary(data("coach")), { value: "0", label: "코멘트 대기 (전체)" });
   assert.deepEqual(otherWeeksAwaiting(data("coach", 3)), []);
 });
 

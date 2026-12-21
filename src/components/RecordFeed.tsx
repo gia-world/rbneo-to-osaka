@@ -14,6 +14,8 @@ export type FeedRecord = {
   id: string;
   name: string;
   color: MemberColor;
+  /** 뛴 날짜 (사진 크게 보기와 저장 파일 이름) */
+  runDate: string;
   /** "수요일에 완료", "화 숙제 대체" */
   note: string;
   rpe: number | null;
@@ -75,6 +77,7 @@ export function RecordFeed({
             <PhotoTiles
               photos={record.photos}
               owner={record.name}
+              runDate={record.runDate}
               canDownload={canDownloadPhotos}
             />
             {record.memo && <RecordMemo>{record.memo}</RecordMemo>}

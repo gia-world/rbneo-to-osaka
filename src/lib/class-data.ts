@@ -24,6 +24,8 @@ export type ClassData = {
   comments: Comment[];
   /** 로그인한 사람이 이미 본 코치 코멘트 id (새 코멘트 점) */
   seenComments: string[];
+  /** 코치가 이미 읽은 코멘트 id (답글 알림). 코치가 아니면 비어 있다. */
+  seenReplies: string[];
 };
 
 export function toSettings(row: Tables<"app_settings">): ClassSettings {
@@ -138,6 +140,23 @@ export function seenCoachComments(
     .filter((c) => {
       const at = seenAt.get(c.submissionId);
       return at !== undefined && coachIds.has(c.authorId) && c.createdAt <= at;
+    })
+    .map((c) => c.id);
+}
+
+/**
+ * 코치가 이미 읽은 답글: 기록의 coach_seen_at(코치가 그 기록을 마지막으로 연 시각) 이전에 달린 코멘트.
+ * 화면은 코멘트 id로 안 읽은 답글을 센다 (lib/replies).
+ */
+export function seenByCoach(
+  rows: readonly Pick<Tables<"submissions">, "id" | "coach_seen_at">[],
+  comments: readonly Comment[],
+): string[] {
+  const seenAt = new Map(rows.filter((r) => r.coach_seen_at).map((r) => [r.id, r.coach_seen_at!]));
+  return comments
+    .filter((c) => {
+      const at = seenAt.get(c.submissionId);
+      return at !== undefined && Date.parse(c.createdAt) <= Date.parse(at);
     })
     .map((c) => c.id);
 }

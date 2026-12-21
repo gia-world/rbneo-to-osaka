@@ -118,6 +118,7 @@ const SEEDS: Seed[] = [
     comments: [
       ["coach", "페이스 흔들림이 적어서 좋아요. 다음엔 첫 세트를 조금 더 여유 있게 시작해요."],
       ["u4", "야근하고 뛴 거 대단해요!"],
+      ["u1", "네! 다음엔 첫 세트를 여유 있게 시작해 볼게요."],
     ],
   },
   {
@@ -163,7 +164,15 @@ const SEEDS: Seed[] = [
   { user: "u4", homework: [1, 5], rpe: 8 },
   { user: "u6", homework: [1, 5], rpe: 7 },
   // 2주차: 지혜는 목요일과 토요일 숙제를 아직 올리지 않았다.
-  { user: "u1", homework: [2, 1], rpe: 8, comments: [["coach", "마지막 두 개까지 일정했어요."]] },
+  {
+    user: "u1",
+    homework: [2, 1],
+    rpe: 8,
+    comments: [
+      ["coach", "마지막 두 개까지 일정했어요."],
+      ["u1", "감사합니다!\n다음 주에도 이 페이스로 해 볼게요."],
+    ],
+  },
   { user: "u2", homework: [2, 1], rpe: 7 },
   { user: "u3", homework: [2, 1], ran: [2, 2], rpe: 8 },
   { user: "u4", homework: [2, 1], rpe: 7 },
@@ -184,7 +193,8 @@ const SEEDS: Seed[] = [
   { user: "u6", homework: [2, 5], rpe: 7 },
 ];
 
-const at = (date: string) => `${date}T21:00:00+09:00`;
+/** 같은 기록의 코멘트는 1분씩 차이를 두어 달린 순서를 남긴다. */
+const at = (date: string, minute = 0) => `${date}T21:${String(minute).padStart(2, "0")}:00+09:00`;
 
 export const SAMPLE_SUBMISSIONS: readonly Submission[] = SEEDS.map((seed, i) => {
   const [week, day] = seed.ran ?? seed.homework!;
@@ -217,9 +227,15 @@ export const SAMPLE_COMMENTS: readonly Comment[] = SEEDS.flatMap((seed, i) =>
     submissionId: `s${i + 1}`,
     authorId,
     body,
-    createdAt: at(SAMPLE_SUBMISSIONS[i].runDate),
+    createdAt: at(SAMPLE_SUBMISSIONS[i].runDate, j),
   })),
 );
+
+/** 코치님이 이미 읽은 답글: 1주차 숙제 상세는 열어 봤고 2주차 답글은 아직 안 읽었다. */
+export const SAMPLE_SEEN_REPLIES: readonly string[] = SAMPLE_COMMENTS.filter((c) => {
+  const s = SAMPLE_SUBMISSIONS.find((x) => x.id === c.submissionId);
+  return s !== undefined && s.runDate < "2026-12-14";
+}).map((c) => c.id);
 
 /** 지혜가 이미 열어 본 코치 코멘트: 1주차 것만 보고 2주차 코멘트는 아직 새 코멘트다. */
 export const SAMPLE_SEEN_COMMENTS: readonly string[] = SAMPLE_COMMENTS.filter((c) => {
