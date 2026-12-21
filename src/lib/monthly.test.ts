@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { achievement, percent } from "./homework.ts";
 import { test } from "node:test";
+import { MEMBER_COLOR_ORDER } from "./types.ts";
 import {
   canOpenDay,
   dayHeading,
@@ -165,7 +166,7 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
   // 막대는 멤버 자리 순서(컬러 순서), 달력 칸 안 동그라미 순서와 같다.
   assert.deepEqual(
     all.members.map((m) => m.user.color),
-    [1, 2, 3, 4, 5, 6],
+    MEMBER_COLOR_ORDER,
   );
   assert.equal(all.cumulativeRate, null);
 

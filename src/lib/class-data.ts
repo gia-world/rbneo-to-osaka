@@ -9,6 +9,7 @@ import type {
   User,
   Week,
 } from "./types.ts";
+import { MEMBER_COLOR_ORDER, seatOf } from "./types.ts";
 
 /**
  * 화면이 쓰는 클래스 데이터 한 벌. 서버에서 읽어 화면의 저장소로 넘긴다.
@@ -53,7 +54,7 @@ export function toUsers(rows: readonly Tables<"profiles">[]): User[] {
     name: r.name,
     role: r.role,
     color: r.role === "member" ? (r.color as MemberColor) : null,
-    order: r.role === "member" ? r.color! : 7 + others.indexOf(r),
+    order: r.role === "member" ? seatOf(r.color as MemberColor) : 7 + others.indexOf(r),
     startWeek: r.start_week,
   }));
 }
@@ -193,7 +194,7 @@ export function colorChoices(
       .filter((r) => r.id !== viewerId && r.role === "member" && r.status === "active")
       .map((r) => [r.color, r.name]),
   );
-  return ([1, 2, 3, 4, 5, 6] as const).map((color) => ({
+  return MEMBER_COLOR_ORDER.map((color) => ({
     color,
     takenBy: owners.get(color) ?? null,
   }));

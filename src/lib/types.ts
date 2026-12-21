@@ -24,6 +24,18 @@ export const DOT_STATUS_LABEL: Record<DotStatus, string> = {
 /** globals.css의 --color-m1 ~ m6 */
 export type MemberColor = 1 | 2 | 3 | 4 | 5 | 6;
 
+/**
+ * 멤버 자리 순서: 주황 · 하늘 · 초록 · 노랑 · 분홍 · 보라.
+ * 가입 컬러 칸, 범례, 카드 점, 달력 칸, 먼슬리 막대가 모두 이 순서를 따른다.
+ * 컬러 값(토큰 번호)은 그대로 두고 순서만 정한다.
+ */
+export const MEMBER_COLOR_ORDER: readonly MemberColor[] = [2, 1, 3, 5, 6, 4];
+
+/** 컬러의 자리 번호 (1부터). */
+export function seatOf(color: MemberColor): number {
+  return MEMBER_COLOR_ORDER.indexOf(color) + 1;
+}
+
 export type CommentAuthor = { role: Role; name: string };
 
 export type User = {

@@ -40,6 +40,7 @@ import {
   DOT_STATUS_LABEL,
   type DotStatus,
   type HomeworkKind,
+  MEMBER_COLOR_ORDER,
   type MemberColor,
   type Role,
 } from "@/lib/types";
@@ -55,7 +56,7 @@ const COLORS = [
   { name: "danger", className: "bg-danger", use: "오류, 삭제" },
 ] as const;
 
-const MEMBER_COLORS: readonly MemberColor[] = [1, 2, 3, 4, 5, 6];
+const MEMBER_COLORS = MEMBER_COLOR_ORDER;
 const DOTS: readonly DotStatus[] = ["done", "swapped", "personal", "moved", "empty"];
 
 const ROLES = [

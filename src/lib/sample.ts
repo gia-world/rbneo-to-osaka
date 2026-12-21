@@ -6,12 +6,12 @@ import { dateOf } from "./weeks.ts";
 import type { Comment, Homework, HomeworkKind, Submission, User, Week } from "./types.ts";
 
 export const SAMPLE_USERS: readonly User[] = [
-  { id: "u1", name: "지혜", role: "member", color: 1, order: 1, startWeek: 1 },
-  { id: "u2", name: "멤버 2", role: "member", color: 2, order: 2, startWeek: 1 },
+  { id: "u1", name: "지혜", role: "member", color: 2, order: 1, startWeek: 1 },
+  { id: "u2", name: "멤버 2", role: "member", color: 1, order: 2, startWeek: 1 },
   { id: "u3", name: "멤버 3", role: "member", color: 3, order: 3, startWeek: 1 },
-  { id: "u4", name: "멤버 4", role: "member", color: 4, order: 4, startWeek: 1 },
-  { id: "u5", name: "멤버 5", role: "member", color: 5, order: 5, startWeek: 1 },
-  { id: "u6", name: "멤버 6", role: "member", color: 6, order: 6, startWeek: 1 },
+  { id: "u4", name: "멤버 4", role: "member", color: 5, order: 4, startWeek: 1 },
+  { id: "u5", name: "멤버 5", role: "member", color: 6, order: 5, startWeek: 1 },
+  { id: "u6", name: "멤버 6", role: "member", color: 4, order: 6, startWeek: 1 },
   { id: "coach", name: "코치", role: "coach", color: null, order: 7, startWeek: 1 },
   { id: "staff1", name: "1", role: "staff", color: null, order: 8, startWeek: 1 },
 ];
