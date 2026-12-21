@@ -213,6 +213,7 @@ export function MonthScreen({
           ))}
         </ul>
       )}
+      <p className="text-small text-sub">달성률은 이번 달 기준이에요.</p>
     </PageShell>
   );
 }

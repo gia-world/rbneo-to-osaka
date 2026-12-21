@@ -162,14 +162,12 @@ test("거리는 비워도 되고, 적으면 숫자여야 한다", () => {
   assert.equal(parseDistance("0"), undefined);
 });
 
-test("올리기 전 확인: 기록 캡처, 숙제면 RPE, 심박은 한 번만 권한다", () => {
+test("올리기 전 확인: 기록 캡처, 숙제면 RPE. 심박은 묻지 않는다", () => {
   const base = {
     hasRecordPhoto: true,
-    hasHeartPhoto: true,
     isHomework: true,
     rpe: 5,
     distanceText: "",
-    nudged: false,
   };
   assert.deepEqual(checkRecord({ ...base, hasRecordPhoto: false }), {
     result: "error",
@@ -183,8 +181,7 @@ test("올리기 전 확인: 기록 캡처, 숙제면 RPE, 심박은 한 번만 �
   assert.equal(checkRecord({ ...base, isHomework: false, distanceText: "x" }).result, "error");
   // 숙제여도 거리를 적을 수 있고, 적었다면 숫자여야 한다.
   assert.equal(checkRecord({ ...base, isHomework: true, distanceText: "x" }).result, "error");
-  assert.deepEqual(checkRecord({ ...base, hasHeartPhoto: false }), { result: "nudge" });
-  assert.deepEqual(checkRecord({ ...base, hasHeartPhoto: false, nudged: true }), { result: "ok" });
+  assert.deepEqual(checkRecord(base), { result: "ok" });
 });
 
 test("올린 뒤 안내", () => {

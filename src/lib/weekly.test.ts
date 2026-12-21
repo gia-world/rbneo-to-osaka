@@ -115,8 +115,13 @@ test("코치 헤더는 모든 주차의 코멘트 대기, 다른 주의 대기�
 });
 
 test("스탭 헤더는 그 주 팀 달성률, 시작 주차 전에는 세지 않는다", () => {
-  // 1~2주차는 달성률에 넣지 않는다.
-  assert.deepEqual(weeklySummary(data("staff")), { value: "–", label: "팀 달성률" });
+  // 기본은 처음부터 센다: 1주차 팀 달성률.
+  assert.deepEqual(weeklySummary(data("staff")), { value: "79%", label: "팀 달성률" });
+  // 시작 주차가 3이면 1~2주차는 달성률에 넣지 않는다.
+  assert.deepEqual(weeklySummary({ ...data("staff"), startWeek: 3 }), {
+    value: "–",
+    label: "팀 달성률",
+  });
   // 3주차 화요일: 아무도 아직 올리지 않았다.
   assert.deepEqual(weeklySummary(data("staff", 3, "2026-12-22")), {
     value: "0%",

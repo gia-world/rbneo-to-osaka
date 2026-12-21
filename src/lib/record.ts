@@ -164,33 +164,25 @@ export function parseDistance(text: string): number | null | undefined {
   return Number.isFinite(km) && km > 0 && km < 1000 ? Math.round(km * 100) / 100 : undefined;
 }
 
-export type RecordCheck =
-  | { result: "ok" }
-  | { result: "error"; message: string }
-  /** 상세 심박 없이 올리려고 할 때 한 번만 알려준다. */
-  | { result: "nudge" };
+export type RecordCheck = { result: "ok" } | { result: "error"; message: string };
 
 export function checkRecord({
   hasRecordPhoto,
-  hasHeartPhoto,
   isHomework,
   rpe,
   distanceText,
-  nudged,
 }: {
   hasRecordPhoto: boolean;
-  hasHeartPhoto: boolean;
   isHomework: boolean;
   rpe: number | null;
   distanceText: string;
-  nudged: boolean;
 }): RecordCheck {
   if (!hasRecordPhoto) return { result: "error", message: "기록 캡처를 먼저 추가해 주세요." };
   if (isHomework && !rpe) return { result: "error", message: "RPE를 골라 주세요." };
   if (parseDistance(distanceText) === undefined) {
     return { result: "error", message: "거리는 숫자로 적어 주세요." };
   }
-  if (!hasHeartPhoto && !nudged) return { result: "nudge" };
+  // 상세 심박은 선택이라 없어도 바로 올린다 (안내하느라 두 번 누르게 하지 않는다).
   return { result: "ok" };
 }
 

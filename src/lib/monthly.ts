@@ -8,6 +8,7 @@ import {
   members,
   shortTitle,
   withDistance,
+  withFirstTraining,
 } from "./homework.ts";
 import { achievement, percent, type Achievement } from "./homework.ts";
 import { sortComments, type RecordView } from "./detail.ts";
@@ -130,7 +131,7 @@ export function monthAchievement(
   today: string,
   startWeek = ACHIEVEMENT_START_WEEK,
 ): Achievement {
-  const inMonth = homework.filter((h) => h.date.startsWith(month));
+  const inMonth = withFirstTraining(homework).filter((h) => h.date.startsWith(month));
   return achievement(user, inMonth, submissions, today, startWeek);
 }
 
@@ -298,7 +299,9 @@ export function monthView({
   const team = members(users);
   const rates = team.map((user) => ({
     user,
-    score: monthAchievement(user, month, homework, submissions, today, startWeek),
+    // 먼슬리 달성률은 그 달에 내준 숙제 전체로 센다 (달성률 시작 주차 설정과 상관없이).
+    // 중간에 들어온 멤버는 들어온 주차부터 센다. startWeek는 개인 보기의 전체 누적에만 쓴다.
+    score: monthAchievement(user, month, homework, submissions, today, 1),
   }));
   const total = (who ? rates.filter((r) => r.user.id === who) : rates).reduce(
     (sum, r) => ({ done: sum.done + r.score.done, due: sum.due + r.score.due }),
@@ -343,7 +346,7 @@ export function monthView({
   return {
     rate: percent(total),
     cumulativeRate: person
-      ? percent(achievement(person, homework, submissions, today, startWeek))
+      ? percent(achievement(person, withFirstTraining(homework), submissions, today, startWeek))
       : null,
     personalRuns: personalRuns(month, submissions, users, who ?? undefined),
     members: rates.map(({ user, score }) => ({ user, rate: percent(score) })),

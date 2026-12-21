@@ -105,7 +105,7 @@ test("대회 카드와 상세, 기록 올리기 안내", () => {
   );
 });
 
-test("스탭 위클리 1~2주차에는 언제부터 세는지 알려준다", () => {
+test("시작 주차를 3으로 정하면 스탭 위클리 1~2주차에 언제부터 세는지 알려준다", () => {
   const staff = SAMPLE_USERS.find((u) => u.role === "staff")!;
   const data = {
     viewer: staff,
@@ -114,7 +114,10 @@ test("스탭 위클리 1~2주차에는 언제부터 세는지 알려준다", () 
     submissions: SAMPLE_SUBMISSIONS,
     comments: [],
     today: "2026-12-21",
+    startWeek: 3,
   };
+  // 기본(처음부터 센다)이면 안내가 없다.
+  assert.equal(weeklyRateNote({ ...data, week: 1, startWeek: undefined }), null);
   assert.equal(
     weeklyRateNote({ ...data, week: 1 }),
     "1~2주차는 달성률에 넣지 않아요. 3주차(12월 21일)부터 세요.",
