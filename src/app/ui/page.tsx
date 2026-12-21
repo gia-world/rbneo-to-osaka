@@ -1,0 +1,355 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { BottomSheet } from "@/components/BottomSheet";
+import { Button, ButtonLink, LinkButton, TextLink } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { Chip } from "@/components/Chip";
+import { Comment } from "@/components/Comment";
+import { DayCard } from "@/components/DayCard";
+import { Input, Textarea } from "@/components/Field";
+import { KindBadge } from "@/components/KindBadge";
+import { ErrorText, Notice, Toast } from "@/components/Message";
+import { OptionList } from "@/components/OptionList";
+import { PageShell } from "@/components/PageShell";
+import { PhotoSlot } from "@/components/PhotoSlot";
+import { ProgressBar } from "@/components/ProgressBar";
+import { RpePicker } from "@/components/RpePicker";
+import { Segment } from "@/components/Segment";
+import { Stat } from "@/components/Stat";
+import { StatusDot } from "@/components/StatusDot";
+import { WeekPicker } from "@/components/WeekPicker";
+import { DAY_NAMES } from "@/lib/weeks";
+import {
+  DOT_STATUS_LABEL,
+  type DotStatus,
+  type HomeworkKind,
+  type MemberColor,
+  type Role,
+} from "@/lib/types";
+
+const COLORS = [
+  { name: "ink", className: "bg-ink", use: "글자, 알림" },
+  { name: "sub", className: "bg-sub", use: "보조 글자" },
+  { name: "line", className: "bg-line", use: "입력칸, 빈칸" },
+  { name: "hair", className: "bg-hair", use: "카드, 구분선" },
+  { name: "soft", className: "bg-soft", use: "선택, 코치" },
+  { name: "white", className: "bg-white", use: "모든 배경" },
+  { name: "accent", className: "bg-accent", use: "버튼, 오늘" },
+  { name: "danger", className: "bg-danger", use: "오류, 삭제" },
+] as const;
+
+const MEMBER_COLORS: readonly MemberColor[] = [1, 2, 3, 4, 5, 6];
+const DOTS: readonly DotStatus[] = ["done", "swapped", "personal", "moved", "empty"];
+
+const ROLES = [
+  { value: "member", label: "멤버" },
+  { value: "coach", label: "코치님" },
+  { value: "staff", label: "스탭" },
+] as const satisfies { value: Role; label: string }[];
+
+const KINDS = [
+  { value: "required", label: "필수" },
+  { value: "optional", label: "선택" },
+  { value: "rest", label: "휴식" },
+] as const satisfies { value: HomeworkKind; label: string }[];
+
+const HOMEWORK = [
+  { value: "sat", label: "토 · 남산 4회전 27.2km", note: "토요 훈련" },
+  { value: "wed", label: "수 · 8km", note: "선택 숙제" },
+  { value: "none", label: "숙제 아님" },
+] as const;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2 border-b border-hair pb-5">
+      <h2 className="text-title font-bold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** 개발용: 공통 컴포넌트를 한곳에서 확인하는 페이지. 새 컴포넌트는 여기에도 추가한다. */
+export default function UiPage() {
+  const [role, setRole] = useState<Role>("member");
+  const [week, setWeek] = useState(1);
+  const [day, setDay] = useState(5);
+  const [rpe, setRpe] = useState(7);
+  const [kind, setKind] = useState<HomeworkKind>("required");
+  const [homework, setHomework] = useState<(typeof HOMEWORK)[number]["value"]>("sat");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  function selectPhoto(file: File) {
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(URL.createObjectURL(file));
+  }
+
+  function showToast(message: string) {
+    setToast(message);
+    setTimeout(() => setToast(null), 2600);
+  }
+
+  return (
+    <PageShell
+      role={role}
+      activeTab="week"
+      header={<h1 className="text-page font-bold">공통 컴포넌트</h1>}
+    >
+      <Section title="색">
+        <ul className="grid grid-cols-4 gap-x-2 gap-y-3">
+          {COLORS.map((color) => (
+            <li key={color.name}>
+              <span
+                className={`block h-11 rounded-control border border-hair ${color.className}`}
+              />
+              <b className="text-small">{color.name}</b>
+              <span className="block text-badge text-sub">{color.use}</span>
+            </li>
+          ))}
+        </ul>
+        <ul className="grid grid-cols-6 gap-2">
+          {MEMBER_COLORS.map((color) => (
+            <li key={color} className="text-small font-bold">
+              <span
+                className="block h-11 rounded-control"
+                style={{ background: `var(--color-m${color})` }}
+              />
+              m{color}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="글자">
+        <p className="num text-[2.75rem]">3/4 WEEK 01</p>
+        <p className="text-page font-bold">화면 제목 24</p>
+        <p className="text-title font-bold">카드 제목 17</p>
+        <p>본문 16</p>
+        <p className="text-memo">메모와 코멘트 15</p>
+        <p className="text-small text-sub">보조 글자 14</p>
+      </Section>
+
+      <Section title="WeekPicker">
+        <div className="flex justify-center">
+          <WeekPicker week={week} registeredWeeks={[1, 2, 3]} onChange={setWeek} />
+        </div>
+      </Section>
+
+      <Section title="Button">
+        <Button full onClick={() => showToast("숙제 완료! 칸을 채웠어요")}>
+          올리기
+        </Button>
+        <Button full variant="soft">
+          요일별로 나누기
+        </Button>
+        <Button full variant="text">
+          이번엔 쉬어갈게요
+        </Button>
+        <ButtonLink href="/ui" full variant="soft">
+          숙제 등록하기 (링크)
+        </ButtonLink>
+        <div className="flex justify-between">
+          <TextLink href="/ui">숙제 관리 (링크)</TextLink>
+          <LinkButton>숙제 수정</LinkButton>
+          <LinkButton tone="danger" onClick={() => setIsDeleting(true)}>
+            삭제
+          </LinkButton>
+        </div>
+      </Section>
+
+      <Section title="Segment">
+        <Segment label="종류" options={KINDS} value={kind} onChange={setKind} />
+      </Section>
+
+      <Section title="Chip">
+        <div className="grid grid-cols-7 gap-1">
+          {DAY_NAMES.map((name, i) => (
+            <Chip key={name} selected={day === i} caption={name} onClick={() => setDay(i)}>
+              {7 + i}
+            </Chip>
+          ))}
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+            <Chip
+              key={n}
+              selected={rpe === n}
+              aria-label={`RPE ${n}`}
+              onClick={() => setRpe(n)}
+              className="num text-[1.3125rem]"
+            >
+              {n}
+            </Chip>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="RpePicker">
+        <RpePicker value={rpe} onChange={setRpe} />
+      </Section>
+
+      <Section title="OptionList">
+        <OptionList
+          label="어떤 숙제인가요?"
+          options={HOMEWORK}
+          value={homework}
+          onChange={setHomework}
+        />
+      </Section>
+
+      <Section title="Field">
+        <Input label="훈련명" placeholder="예: 1,600m × 6~7" />
+        <Textarea label="설명" placeholder="페이스, 회복 시간, 조별 안내 등" />
+      </Section>
+
+      <Section title="PhotoSlot">
+        <div className="grid grid-cols-2 gap-2">
+          <PhotoSlot
+            title="기록 캡처"
+            hint="가민 등 기록 화면"
+            previewUrl={preview}
+            onSelect={selectPhoto}
+          />
+          <PhotoSlot
+            title="상세 심박"
+            hint="올리면 더 좋아요"
+            previewUrl={null}
+            onSelect={() => showToast("여기서는 왼쪽 칸만 미리보기를 보여줘요")}
+          />
+        </div>
+      </Section>
+
+      <Section title="Card · KindBadge">
+        <Card>
+          <span className="flex items-center gap-1.5">
+            <b className="text-title">Zone 2 15km</b>
+            <KindBadge kind="required" />
+          </span>
+          <span className="text-small text-sub">135~145bpm</span>
+        </Card>
+        <Card tone="today">
+          <span className="flex items-center gap-1.5">
+            <b className="text-title">휴식 또는 8km</b>
+            <KindBadge kind="optional" />
+          </span>
+        </Card>
+        <Card tone="rest">
+          <span className="flex items-center gap-1.5">
+            <b className="text-title">휴식</b>
+            <KindBadge kind="rest" />
+          </span>
+        </Card>
+        <Card tone="soft">참고 정보</Card>
+      </Section>
+
+      <Section title="DayCard · Stat">
+        <div className="flex justify-end">
+          <Stat value="3/4" label="내 필수 숙제" />
+        </div>
+        <DayCard
+          dayName="화"
+          dayNumber={8}
+          title="1,600m × 6~7"
+          aside="수요일에 완료"
+          sub="A조 5:30/km · B조 5:45/km"
+          href="/ui"
+        >
+          <span className="mt-2 flex gap-1.5">
+            {MEMBER_COLORS.map((color) => (
+              <StatusDot
+                key={color}
+                status={color === 1 ? "swapped" : color === 3 ? "empty" : "done"}
+                color={color}
+                size="l"
+                name={`멤버 ${color}`}
+              />
+            ))}
+          </span>
+        </DayCard>
+        <DayCard
+          dayName="토"
+          dayNumber={12}
+          title="남산 4회전 27.2km"
+          aside="오늘"
+          asideTone="accent"
+          tone="today"
+        />
+        <DayCard dayName="일" dayNumber={13} title="휴식" tone="rest" />
+      </Section>
+
+      <Section title="StatusDot">
+        <ul className="grid grid-cols-2 gap-2">
+          {DOTS.map((status) => (
+            <li key={status} className="flex items-center gap-2">
+              <StatusDot status={status} color={1} size="l" />
+              {DOT_STATUS_LABEL[status]}
+            </li>
+          ))}
+          <li className="flex items-center gap-2">
+            <StatusDot status="done" color={1} size="l" withPersonal />
+            숙제 + 개인 러닝
+          </li>
+        </ul>
+        <div className="flex gap-1.5">
+          {MEMBER_COLORS.map((color) => (
+            <StatusDot
+              key={color}
+              status={color === 1 ? "swapped" : "done"}
+              color={color}
+              size="l"
+              name={`멤버 ${color}`}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <Section title="ProgressBar">
+        <span className="flex justify-between text-small font-semibold">
+          멤버 3 <span className="num text-title">67%</span>
+        </span>
+        <ProgressBar percent={67} color={3} label="멤버 3 달성률" />
+      </Section>
+
+      <Section title="Comment">
+        <Card className="flex flex-col gap-2">
+          <Comment author={{ role: "coach", name: "코치" }} body="페이스 흔들림이 적어서 좋아요." />
+          <Comment author={{ role: "member", name: "멤버 4" }} body="야근하고 뛴 거 대단해요!" />
+          <Comment author={{ role: "staff", name: "1" }} body="끝까지 멋졌어요!" />
+        </Card>
+      </Section>
+
+      <Section title="Notice · Error">
+        <Notice action={<LinkButton>심박 추가</LinkButton>}>
+          코치님이 심박도 보고 싶어 하세요.
+        </Notice>
+        <ErrorText>RPE를 골라 주세요.</ErrorText>
+      </Section>
+
+      <Section title="BottomNav">
+        <Segment label="역할" options={ROLES} value={role} onChange={setRole} />
+        <p className="text-small text-sub">역할을 바꾸면 아래 메뉴가 달라져요.</p>
+      </Section>
+
+      {isDeleting && (
+        <BottomSheet
+          title="이 기록을 삭제할까요?"
+          showClose={false}
+          onClose={() => setIsDeleting(false)}
+        >
+          <p className="mb-5 text-sub">사진, 메모, 코멘트가 함께 사라지고 되돌릴 수 없어요.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="soft" onClick={() => setIsDeleting(false)}>
+              닫기
+            </Button>
+            <Button variant="danger" onClick={() => setIsDeleting(false)}>
+              삭제
+            </Button>
+          </div>
+        </BottomSheet>
+      )}
+      <Toast message={toast} />
+    </PageShell>
+  );
+}
