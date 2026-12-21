@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { BackLink } from "@/components/BackLink";
 import { ButtonLink, TextLink } from "@/components/Button";
 import { FlashToast } from "@/components/FlashToast";
@@ -7,6 +8,7 @@ import { KindBadge } from "@/components/KindBadge";
 import { PageShell } from "@/components/PageShell";
 import { RecordFeed } from "@/components/RecordFeed";
 import { certifyLabel, feedRecord, homeworkDetail, longDate } from "@/lib/detail";
+import { coachCommentsToSee } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import { dayIndex } from "@/lib/dates";
 import type { Homework, User } from "@/lib/types";
@@ -55,8 +57,20 @@ function HomeworkDetailView({
   today: string;
   query: string;
 }) {
-  const { users, submissions, comments, addComment, deleteComment, setFlash } = useSampleStore();
+  const { users, submissions, comments, addComment, deleteComment, setFlash, markSeen } =
+    useSampleStore();
   const detail = homeworkDetail({ homework, viewer, users, submissions, comments, today });
+  const toSee = coachCommentsToSee(
+    viewer,
+    detail.records.map((r) => r.submission.id),
+    submissions,
+    comments,
+    users,
+  ).join(",");
+  // 내 기록의 코치 코멘트를 열어 봤으니 새 코멘트 점을 지운다.
+  useEffect(() => {
+    if (toSee) markSeen(toSee.split(","));
+  }, [toSee, markSeen]);
 
   return (
     <PageShell

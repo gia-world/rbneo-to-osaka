@@ -16,6 +16,7 @@ import { KindBadge } from "@/components/KindBadge";
 import { MemberLegend } from "@/components/MemberLegend";
 import { MemberRate } from "@/components/MemberRate";
 import { MonthCell } from "@/components/MonthCell";
+import { NewDot } from "@/components/NewDot";
 import { ErrorText, Notice, Toast } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
@@ -27,6 +28,7 @@ import { RpePicker } from "@/components/RpePicker";
 import { Segment } from "@/components/Segment";
 import { Stat } from "@/components/Stat";
 import { RecordFeed } from "@/components/RecordFeed";
+import { StatRow } from "@/components/StatRow";
 import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
 import { WeekStepper } from "@/components/WeekStepper";
@@ -364,6 +366,19 @@ export default function UiPage() {
           onToggle={() => {}}
           onChange={() => {}}
           onMove={() => {}}
+        />
+      </Section>
+
+      <Section title="NewDot · StatRow">
+        <p className="flex items-center gap-1.5 font-bold">
+          1,600m × 6 <NewDot />
+        </p>
+        <StatRow
+          items={[
+            { value: "86%", label: "숙제 달성률" },
+            { value: "12회", label: "올린 기록" },
+            { value: "5.4", label: "평균 RPE" },
+          ]}
         />
       </Section>
 

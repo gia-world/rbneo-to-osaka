@@ -1,4 +1,5 @@
 import { dayName, dayOfMonth } from "./dates.ts";
+import { newCoachComments } from "./mine.ts";
 import {
   completedOnLabel,
   homeworkState,
@@ -29,6 +30,8 @@ export type WeeklyData = {
   submissions: readonly Submission[];
   comments: readonly Comment[];
   today: string;
+  /** 열어 본 코치 코멘트 id. 없으면 새 코멘트 점을 두지 않는다. */
+  seen?: ReadonlySet<string>;
 };
 
 export type MemberDot = { userId: string; name: string; color: MemberColor; status: DotStatus };
@@ -48,6 +51,8 @@ export type DayCardView = {
   statusTone: "accent" | "ink";
   /** 휴식 숙제에는 현황표를 두지 않는다. */
   dots: MemberDot[] | null;
+  /** 멤버에게만: 내 기록에 새 코치 코멘트가 있다. */
+  isNew: boolean;
 };
 
 function weekHomework(data: WeeklyData): Homework[] {
@@ -99,7 +104,10 @@ function dotStatus(state: HomeworkState): DotStatus {
 }
 
 export function weeklyCards(data: WeeklyData): DayCardView[] {
-  const { users, submissions, today } = data;
+  const { viewer, users, submissions, comments, today, seen } = data;
+  const fresh = seen ? newCoachComments(viewer, submissions, comments, users, seen) : new Set();
+  const isNew = (hw: Homework) =>
+    submissions.some((s) => s.homeworkId === hw.id && s.userId === viewer.id && fresh.has(s.id));
   return weekHomework(data).map((hw) => ({
     homeworkId: hw.id,
     date: hw.date,
@@ -121,6 +129,7 @@ export function weeklyCards(data: WeeklyData): DayCardView[] {
             // 위클리에서는 놓친 숙제도 아직 안 한 숙제처럼 빈자리로 둔다.
             status: dotStatus(homeworkState(hw, m.id, submissions, today).state),
           })),
+    isNew: isNew(hw),
   }));
 }
 

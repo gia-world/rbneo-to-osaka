@@ -7,5 +7,6 @@ export default async function MonthDayPage(props: PageProps<"/month/[date]">) {
   const params = await props.searchParams;
   const { viewer, query } = resolveViewer(params, SAMPLE_USERS);
   const who = Array.isArray(params.who) ? params.who[0] : params.who;
-  return <DayScreen date={date} who={who ?? null} viewer={viewer} query={query} />;
+  const from = params.from === "mine" ? "mine" : null;
+  return <DayScreen date={date} who={who ?? null} from={from} viewer={viewer} query={query} />;
 }

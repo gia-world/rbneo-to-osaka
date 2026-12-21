@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { BackLink } from "@/components/BackLink";
 import { TextLink } from "@/components/Button";
 import { FlashToast } from "@/components/FlashToast";
@@ -7,6 +8,7 @@ import { PageShell } from "@/components/PageShell";
 import { RecordFeed } from "@/components/RecordFeed";
 import { feedRecord, longDate } from "@/lib/detail";
 import { dayHeading, dayRecords, isMonth, movedText } from "@/lib/monthly";
+import { coachCommentsToSee } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
 import { linkTo } from "@/lib/viewer";
@@ -14,29 +16,55 @@ import { linkTo } from "@/lib/viewer";
 export function DayScreen({
   date,
   who,
+  from,
   viewer,
   query,
 }: {
   date: string;
+  /** "mine"이면 내 기록에서 왔다 (뒤로, 아래 메뉴) */
+  from: "mine" | null;
   /** 있으면 그 멤버의 기록만 */
   who: string | null;
   viewer: User;
   query: string;
 }) {
-  const { users, homework, submissions, comments, addComment, deleteComment, setFlash } =
+  const { users, homework, submissions, comments, addComment, deleteComment, setFlash, markSeen } =
     useSampleStore();
   const month = date.slice(0, 7);
   const person = users.find((u) => u.id === who && u.role === "member") ?? null;
-  const back = linkTo("/month", query, {
-    month: isMonth(month) ? month : null,
-    who: person?.id ?? null,
-  });
+  const tab = from === "mine" ? "mine" : "month";
+  const back =
+    from === "mine"
+      ? linkTo("/mine", query)
+      : linkTo("/month", query, { month: isMonth(month) ? month : null, who: person?.id ?? null });
 
-  if (!isMonth(month) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  const isValid = isMonth(month) && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const day = dayRecords({
+    date,
+    who: person?.id ?? null,
+    viewer,
+    users,
+    homework,
+    submissions,
+    comments,
+  });
+  const toSee = coachCommentsToSee(
+    viewer,
+    day.records.filter((r) => !r.moved).map((r) => r.submission.id),
+    submissions,
+    comments,
+    users,
+  ).join(",");
+  // 내 기록의 코치 코멘트를 열어 봤으니 새 코멘트 점을 지운다.
+  useEffect(() => {
+    if (isValid && toSee) markSeen(toSee.split(","));
+  }, [isValid, toSee, markSeen]);
+
+  if (!isValid) {
     return (
       <PageShell
         role={viewer.role}
-        activeTab="month"
+        activeTab={tab}
         query={query}
         header={
           <>
@@ -50,21 +78,12 @@ export function DayScreen({
     );
   }
 
-  const day = dayRecords({
-    date,
-    who: person?.id ?? null,
-    viewer,
-    users,
-    homework,
-    submissions,
-    comments,
-  });
   const byId = new Map(homework.map((h) => [h.id, h]));
 
   return (
     <PageShell
       role={viewer.role}
-      activeTab="month"
+      activeTab={tab}
       query={query}
       header={
         <>
@@ -94,7 +113,7 @@ export function DayScreen({
                 r.moved && hw
                   ? {
                       text: movedText(s, hw),
-                      href: linkTo(`/month/${s.runDate}`, query, { who: person?.id ?? null }),
+                      href: linkTo(`/month/${s.runDate}`, query, { who: person?.id ?? null, from }),
                     }
                   : undefined,
             };
@@ -112,7 +131,7 @@ export function DayScreen({
 
       {day.others > 0 && (
         <div className="flex justify-center">
-          <TextLink href={linkTo(`/month/${date}`, query, { who: null })}>
+          <TextLink href={linkTo(`/month/${date}`, query, { who: null, from })}>
             이날 다른 멤버 기록 {day.others}개 보기
           </TextLink>
         </div>

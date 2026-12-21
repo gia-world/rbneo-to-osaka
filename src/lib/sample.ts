@@ -218,3 +218,9 @@ export const SAMPLE_COMMENTS: readonly Comment[] = SEEDS.flatMap((seed, i) =>
     createdAt: at(SAMPLE_SUBMISSIONS[i].runDate),
   })),
 );
+
+/** 지혜가 이미 열어 본 코치 코멘트: 1주차 것만 보고 2주차 코멘트는 아직 새 코멘트다. */
+export const SAMPLE_SEEN_COMMENTS: readonly string[] = SAMPLE_COMMENTS.filter((c) => {
+  const s = SAMPLE_SUBMISSIONS.find((x) => x.id === c.submissionId);
+  return c.authorId === "coach" && s?.userId === "u1" && s.runDate < "2026-12-14";
+}).map((c) => c.id);

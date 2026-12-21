@@ -29,7 +29,7 @@ export function WeekScreen({
   initialWeek: number;
 }) {
   const router = useRouter();
-  const { users, weeks, homework, submissions, comments } = useSampleStore();
+  const { users, weeks, homework, submissions, comments, seenComments } = useSampleStore();
   const [week, setWeek] = useState(initialWeek);
 
   function changeWeek(next: number) {
@@ -38,7 +38,16 @@ export function WeekScreen({
     router.replace(linkTo("/week", query, { week: next }), { scroll: false });
   }
 
-  const data = { viewer, users, homework, week, submissions, comments, today };
+  const data = {
+    viewer,
+    users,
+    homework,
+    week,
+    submissions,
+    comments,
+    today,
+    seen: seenComments,
+  };
   const cards = weeklyCards(data);
   const summary = weeklySummary(data);
   const others = viewer.role === "coach" ? otherWeeksAwaiting(data) : [];
@@ -96,6 +105,7 @@ export function WeekScreen({
               asideTone={card.statusTone}
               sub={card.sub}
               tone={card.tone}
+              isNew={card.isNew}
             >
               {card.dots && (
                 <span className="mt-2 flex gap-1.5">

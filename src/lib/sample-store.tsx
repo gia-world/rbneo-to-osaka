@@ -4,6 +4,7 @@ import { createContext, use, useCallback, useMemo, useState, type ReactNode } fr
 import {
   SAMPLE_COMMENTS,
   SAMPLE_HOMEWORK,
+  SAMPLE_SEEN_COMMENTS,
   SAMPLE_SUBMISSIONS,
   SAMPLE_USERS,
   SAMPLE_WEEKS,
@@ -30,6 +31,9 @@ type Store = {
   deleteComment: (id: string) => void;
   /** 숙제 관리에서 한 주의 숙제와 훈련 목적을 통째로 바꾼다. */
   saveWeek: (homework: readonly Homework[], weeks: readonly Week[]) => void;
+  /** 열어 본 코치 코멘트 id (새 코멘트 점) */
+  seenComments: ReadonlySet<string>;
+  markSeen: (commentIds: readonly string[]) => void;
   /** 다른 화면으로 넘어간 뒤 보여줄 안내 */
   flash: string | null;
   setFlash: (message: string | null) => void;
@@ -43,6 +47,15 @@ export function SampleStoreProvider({ children }: { children: ReactNode }) {
   const [submissions, setSubmissions] = useState<readonly Submission[]>(SAMPLE_SUBMISSIONS);
   const [comments, setComments] = useState<readonly Comment[]>(SAMPLE_COMMENTS);
   const [flash, setFlash] = useState<string | null>(null);
+  const [seenComments, setSeenComments] = useState<ReadonlySet<string>>(
+    () => new Set(SAMPLE_SEEN_COMMENTS),
+  );
+
+  const markSeen = useCallback((ids: readonly string[]) => {
+    setSeenComments((seen) =>
+      ids.every((id) => seen.has(id)) ? seen : new Set([...seen, ...ids]),
+    );
+  }, []);
 
   const updateSubmission = useCallback(
     (id: string, changes: Omit<Submission, "id" | "createdAt" | "userId">) => {
@@ -101,10 +114,14 @@ export function SampleStoreProvider({ children }: { children: ReactNode }) {
       addComment,
       deleteComment,
       saveWeek,
+      seenComments,
+      markSeen,
       flash,
       setFlash,
     }),
     [
+      seenComments,
+      markSeen,
       homework,
       weeks,
       saveWeek,

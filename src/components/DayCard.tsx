@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { Card } from "./Card";
+import { NewDot } from "./NewDot";
 
 /**
  * 왼쪽에 요일과 날짜, 오른쪽에 제목과 내용을 두는 카드 (위클리, 내 기록).
@@ -15,6 +16,7 @@ export function DayCard({
   asideTone = "ink",
   sub,
   tone = "plain",
+  isNew = false,
   href,
   children,
 }: {
@@ -27,6 +29,8 @@ export function DayCard({
   asideTone?: "accent" | "ink";
   sub?: string;
   tone?: "plain" | "today" | "rest";
+  /** 새 코치 코멘트 점 */
+  isNew?: boolean;
   href?: string;
   children?: ReactNode;
 }) {
@@ -41,6 +45,7 @@ export function DayCard({
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="text-title font-bold">{title}</span>
             {badge}
+            {isNew && <NewDot />}
           </span>
           {aside && (
             <span
