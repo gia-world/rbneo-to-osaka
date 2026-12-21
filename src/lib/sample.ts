@@ -89,6 +89,7 @@ export const SAMPLE_HOMEWORK: readonly Homework[] = Object.entries(PLANS).flatMa
     description,
     kind,
     edited: false,
+    wasRequired: false,
   })),
 );
 
@@ -199,6 +200,8 @@ export const SAMPLE_SUBMISSIONS: readonly Submission[] = SEEDS.map((seed, i) => 
     memo: seed.memo ?? "",
     photos: [
       { kind: "record", url: "/sample/record.svg" },
+      // 몇 명은 기록 캡처를 여러 장 올렸다.
+      ...(i % 4 === 1 ? [{ kind: "record" as const, url: "/sample/record.svg?2" }] : []),
       // 상세 심박은 몇 명만 올렸다.
       ...(i % 3 === 0 ? [] : [{ kind: "heart" as const, url: "/sample/heart.svg" }]),
     ],

@@ -7,14 +7,17 @@ import { Chip } from "./Chip";
 export function RpePicker({
   value,
   onChange,
+  optional = false,
 }: {
   value: number | null;
+  /** 개인 러닝은 RPE를 골라도 되고 안 골라도 된다. */
+  optional?: boolean;
   onChange: (rpe: number) => void;
 }) {
   return (
     <fieldset>
       <legend className="flex w-full items-center justify-between gap-2">
-        <span className="field-label">얼마나 힘들었나요? (RPE)</span>
+        <span className="field-label">얼마나 힘들었나요? (RPE{optional ? ", 선택" : ""})</span>
         <span className="mb-1.5 text-small text-sub">{rpeWord(value)}</span>
       </legend>
       <div className="grid grid-cols-5 gap-1.5">

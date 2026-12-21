@@ -49,6 +49,7 @@ export type Achievement = { done: number; due: number };
  * 선택·휴식 숙제와 대회는 빼고, 미리 한 숙제는 그 숙제 날짜가 됐을 때부터 넣는다.
  * 부상·컨디션으로 쉰 숙제도 따로 두지 않고 안 올린 숙제와 똑같이 센다.
  * startWeek 전 주차의 숙제는 넣지 않는다 (기본은 ACHIEVEMENT_START_WEEK).
+ * 필수였다가 선택·휴식으로 바뀐 숙제는 이미 인증한 사람만 완료로 계속 세고, 안 한 사람은 뺀다.
  */
 export function achievement(
   userId: string,
@@ -60,8 +61,9 @@ export function achievement(
   let done = 0;
   let due = 0;
   for (const hw of homework) {
-    if (hw.kind !== "required" || hw.date > today || hw.week < startWeek) continue;
+    if (hw.date > today || hw.week < startWeek) continue;
     const { state } = homeworkState(hw, userId, submissions, today);
+    if (hw.kind !== "required" && !(hw.wasRequired && isCompleted(state))) continue;
     due++;
     if (isCompleted(state)) done++;
   }

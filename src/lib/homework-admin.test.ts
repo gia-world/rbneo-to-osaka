@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { achievement } from "./homework.ts";
+import {
+  applyWeekDraft,
+  blankDays,
+  checkWeekDraft,
+  defaultAdminWeek,
+  guessKind,
+  isWeekDraftChanged,
+  kindChangesWithRecords,
+  parseHomeworkTable,
+  splitTable,
+  weekDraft,
+} from "./homework-admin.ts";
+import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_WEEKS } from "./sample.ts";
+
+test("종류 짐작: 빈칸과 휴식은 휴식, '휴식 또는'은 선택, 나머지는 필수", () => {
+  assert.equal(guessKind(""), "rest");
+  assert.equal(guessKind("휴식"), "rest");
+  assert.equal(guessKind("휴식 또는 8km"), "optional");
+  assert.equal(guessKind("Zone 2 15km"), "required");
+});
+
+test("칸 안의 줄바꿈은 따옴표 안이면 같은 칸으로 읽는다", () => {
+  assert.deepEqual(splitTable('a\t"b\nc"\td\ne\tf'), [
+    ["a", "b\nc", "d"],
+    ["e", "f"],
+  ]);
+  assert.deepEqual(splitTable('"say ""hi"""'), [['say "hi"']]);
+});
+
+test("숙제표 붙여넣기: 첫 줄은 훈련명, 나머지는 설명, 머리글 줄은 뺀다", () => {
+  const text = [
+    "월\t화\t수\t목\t금\t토\t일",
+    '휴식\t"1,600m × 6~7\nA조 5:30/km"\t"휴식 또는 8km\n7:00/km"\tZone 2 15km\t조깅 5km\t"남산 4회전 27.2km\n토요 훈련"\t',
+  ].join("\n");
+  const result = parseHomeworkTable(text);
+  assert.ok(result.ok);
+  assert.deepEqual(
+    result.days.map((d) => [d.title, d.kind]),
+    [
+      ["휴식", "rest"],
+      ["1,600m × 6~7", "required"],
+      ["휴식 또는 8km", "optional"],
+      ["Zone 2 15km", "required"],
+      ["조깅 5km", "required"],
+      ["남산 4회전 27.2km", "required"],
+      ["휴식", "rest"],
+    ],
+  );
+  assert.equal(result.days[1].description, "A조 5:30/km");
+});
+
+test("날짜가 붙은 머리글도 뺀다", () => {
+  const text =
+    "12/21(월)\t12/22(화)\t12/23(수)\t12/24(목)\t12/25(금)\t12/26(토)\t12/27(일)\na\tb\tc\td\te\tf\tg";
+  assert.ok(parseHomeworkTable(text).ok);
+});
+
+test("7칸이 맞지 않으면 등록하지 않고 확인을 부탁한다", () => {
+  const six = parseHomeworkTable("a\tb\tc\td\te\tf");
+  assert.equal(six.ok, false);
+  assert.match(!six.ok ? six.message : "", /지금은 6칸이에요/);
+  const twoRows = parseHomeworkTable("a\tb\tc\td\te\tf\tg\nh\ti\tj\tk\tl\tm\tn");
+  assert.match(!twoRows.ok ? twoRows.message : "", /지금은 2줄이에요/);
+  assert.equal(parseHomeworkTable("  ").ok, false);
+});
+
+test("숙제 관리는 아직 숙제가 없는 첫 주부터 연다", () => {
+  // 예시 데이터는 1, 2, 3, 12주차가 등록돼 있다.
+  assert.equal(defaultAdminWeek(SAMPLE_HOMEWORK), 4);
+  assert.equal(weekDraft(4, SAMPLE_HOMEWORK, SAMPLE_WEEKS), null);
+  const week1 = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  assert.equal(week1.days.length, 7);
+  assert.equal(week1.days[1].title, "1,600m × 6~7");
+  assert.ok(week1.goal.startsWith("포인트 훈련"));
+});
+
+test("휴식이 아닌 날은 훈련명이 있어야 한다", () => {
+  const days = blankDays();
+  days[0] = { title: "", description: "", kind: "rest" };
+  for (const i of [2, 4, 5, 6]) days[i] = { title: "조깅", description: "", kind: "required" };
+  assert.equal(checkWeekDraft(4, days), "화, 목요일 훈련명을 적어 주세요.");
+  days[1].title = "인터벌";
+  days[3].kind = "rest";
+  assert.equal(checkWeekDraft(4, days), null);
+});
+
+test("새 주차 등록: id는 주차와 요일, 휴식 칸의 빈 이름은 '휴식'", () => {
+  const days = blankDays().map((d, i) =>
+    i === 0 ? { ...d, kind: "rest" as const } : { ...d, title: `훈련 ${i}` },
+  );
+  const result = applyWeekDraft(4, { days, goal: " 목적 " }, SAMPLE_HOMEWORK, SAMPLE_WEEKS);
+  assert.equal(result.isNew, true);
+  const week4 = result.homework.filter((h) => h.week === 4);
+  assert.deepEqual(
+    week4.map((h) => h.id),
+    ["w4d0", "w4d1", "w4d2", "w4d3", "w4d4", "w4d5", "w4d6"],
+  );
+  assert.equal(week4[0].title, "휴식");
+  assert.equal(week4[0].date, "2026-12-28");
+  assert.equal(result.weeks.find((w) => w.week === 4)!.goal, "목적");
+});
+
+test("고친 숙제에만 '수정됨'을 남기고, 인증은 같은 id로 이어진다", () => {
+  const draft = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  const changed = {
+    ...draft,
+    days: draft.days.map((d, i) => (i === 3 ? { ...d, title: "Zone 2 14km" } : d)),
+  };
+  assert.equal(isWeekDraftChanged(changed, draft), true);
+  assert.equal(isWeekDraftChanged(draft, weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)), false);
+  const result = applyWeekDraft(1, changed, SAMPLE_HOMEWORK, SAMPLE_WEEKS);
+  assert.equal(result.isNew, false);
+  const week1 = result.homework.filter((h) => h.week === 1);
+  assert.deepEqual(
+    week1.filter((h) => h.edited).map((h) => h.id),
+    ["w1d3"],
+  );
+  assert.equal(result.homework.length, SAMPLE_HOMEWORK.length);
+});
+
+test("인증이 있는 숙제의 종류를 바꾸면 저장 전에 알려준다", () => {
+  const draft = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  const days = draft.days.map((d, i) => (i === 4 ? { ...d, kind: "optional" as const } : d));
+  assert.deepEqual(
+    kindChangesWithRecords(1, days, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS).map((h) => h.id),
+    ["w1d4"],
+  );
+  assert.deepEqual(kindChangesWithRecords(1, draft.days, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS), []);
+});
+
+test("필수가 선택으로 바뀌어도 이미 인증한 멤버는 완료로 계속 세고, 안 한 멤버는 뺀다", () => {
+  const draft = weekDraft(1, SAMPLE_HOMEWORK, SAMPLE_WEEKS)!;
+  const days = draft.days.map((d, i) => (i === 4 ? { ...d, kind: "optional" as const } : d));
+  const { homework } = applyWeekDraft(1, { ...draft, days }, SAMPLE_HOMEWORK, SAMPLE_WEEKS);
+  const week1 = homework.filter((h) => h.week === 1);
+  // 지혜는 금요일을 했으므로 그대로 4개 중 3개.
+  assert.deepEqual(achievement("u1", week1, SAMPLE_SUBMISSIONS, "2026-12-12", 1), {
+    done: 3,
+    due: 4,
+  });
+  // 멤버 3은 금요일을 안 했으므로 금요일이 빠져 3개 중 2개.
+  assert.deepEqual(achievement("u3", week1, SAMPLE_SUBMISSIONS, "2026-12-12", 1), {
+    done: 2,
+    due: 3,
+  });
+});

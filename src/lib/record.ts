@@ -16,10 +16,11 @@ export function recordDays(week: number, today: string): RecordDay[] {
   });
 }
 
-/** 날짜를 고를 수 있는 주차: 1주차부터 오늘이 있는 주까지. */
-export function recordWeekLimits(today: string): { first: number; last: number } {
-  return { first: 1, last: weekOf(today) };
-}
+/** 기록할 수 있는 첫날: 훈련이 시작된 1주차 월요일 (2026-12-07). */
+export const RECORD_FIRST_DATE = dateOf(1, 0);
+
+/** 사진 칸 하나에 올릴 수 있는 장수 */
+export const PHOTO_LIMIT = 5;
 
 export type HomeworkGroup = {
   week: number;
@@ -86,9 +87,21 @@ export function defaultHomeworkId(thisWeek: readonly Homework[], runDate: string
   return thisWeek.find((hw) => hw.date === runDate)?.id ?? NOT_HOMEWORK;
 }
 
+/** 뛴 날 기준 다른 주면 "지난주 ", "다음 주 " */
+function weekPrefix(homework: Homework, runDate: string): string {
+  const diff = homework.week - weekOf(runDate);
+  return diff < 0 ? "지난주 " : diff > 0 ? "다음 주 " : "";
+}
+
+/**
+ * 숙제 목록의 한 줄. 다른 주 숙제는 "다음 주 목 · Zone 2 12km"처럼 앞에 주를 붙인다.
+ * note는 오른쪽 작은 글자 (대회, 선택 숙제, 토요 훈련, 이날 숙제).
+ * "다른 주 숙제" 창처럼 위에 이미 주가 적혀 있으면 showWeek를 끈다.
+ */
 export function homeworkOption(
   homework: Homework,
   runDate: string,
+  showWeek = true,
 ): { value: string; label: string; note?: string } {
   const title = homework.kind === "optional" ? shortTitle(homework.title) : homework.title;
   const note =
@@ -101,22 +114,23 @@ export function homeworkOption(
           : homework.date === runDate
             ? "이날 숙제"
             : undefined;
-  return { value: homework.id, label: `${dayName(homework.date)} · ${title}`, note };
+  return {
+    value: homework.id,
+    label: `${showWeek ? weekPrefix(homework, runDate) : ""}${dayName(homework.date)} · ${title}`,
+    note,
+  };
 }
 
-/** "화요일", 다른 주면 "지난주 화요일", "다음 주 화요일". */
-function homeworkDay(homework: Homework, runDate: string): string {
-  const diff = homework.week - weekOf(runDate);
-  const prefix = diff < 0 ? "지난주 " : diff > 0 ? "다음 주 " : "";
-  return `${prefix}${dayName(homework.date)}요일`;
-}
-
-/** 다른 날 숙제를 고르면 대체로 표시된다는 안내. */
-export function swapMessage(homework: Homework, runDate: string, today: string): string | null {
+/**
+ * 다른 날 숙제를 고르면 고른 줄 안에 보여주는 대체 안내.
+ * "화요일 숙제를 수요일에 대체한 것으로 표시돼요.", 다른 주 숙제면 뛴 날에 "이번 주"를 붙인다.
+ */
+export function swapMessage(homework: Homework, runDate: string): string | null {
   if (homework.date === runDate) return null;
+  const prefix = weekPrefix(homework, runDate);
   const what = isSaturdayTraining(homework) ? "훈련을" : "숙제를";
-  const when = runDate === today ? "오늘" : `${dayName(runDate)}요일에`;
-  return `${homeworkDay(homework, runDate)} ${what} ${when} 한 것으로 표시돼요.`;
+  const when = `${prefix ? "이번 주 " : ""}${dayName(runDate)}요일에`;
+  return `${prefix}${dayName(homework.date)}요일 ${what} ${when} 대체한 것으로 표시돼요.`;
 }
 
 export function rpeWord(rpe: number | null): string {
@@ -183,8 +197,8 @@ export function recordToast(homework: Homework | null, editing = false): string 
 export type RecordDraft = {
   runDate: string;
   homeworkId: string;
-  recordPhoto: string | null;
-  heartPhoto: string | null;
+  recordPhotos: string[];
+  heartPhotos: string[];
   rpe: number | null;
   distance: string;
   memo: string;
@@ -192,9 +206,11 @@ export type RecordDraft = {
 
 /** 처음 상태와 달라졌으면 쓰던 내용이 있는 것으로 본다. */
 export function isDraftChanged(draft: RecordDraft, initial: RecordDraft): boolean {
-  return (Object.keys(initial) as (keyof RecordDraft)[]).some((key) =>
-    key === "memo" || key === "distance"
-      ? draft[key].trim() !== initial[key].trim()
-      : draft[key] !== initial[key],
-  );
+  return (Object.keys(initial) as (keyof RecordDraft)[]).some((key) => {
+    if (key === "memo" || key === "distance") return draft[key].trim() !== initial[key].trim();
+    if (key === "recordPhotos" || key === "heartPhotos") {
+      return draft[key].join("\n") !== initial[key].join("\n");
+    }
+    return draft[key] !== initial[key];
+  });
 }

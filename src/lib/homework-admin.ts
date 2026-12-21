@@ -1,0 +1,206 @@
+import { dayName } from "./dates.ts";
+import type { Homework, HomeworkKind, Submission, Week } from "./types.ts";
+import { TOTAL_WEEKS, dateOf } from "./weeks.ts";
+
+/** 숙제 관리에서 코치가 고를 수 있는 종류. 대회 날은 정해져 있어서 바꾸지 않는다. */
+export type EditableKind = Exclude<HomeworkKind, "race">;
+
+export const EDITABLE_KINDS: readonly EditableKind[] = ["required", "optional", "rest"];
+
+/** 요일 하나의 입력. 월요일부터 일요일까지 7개. */
+export type DayDraft = { title: string; description: string; kind: HomeworkKind };
+
+export type WeekDraft = { days: DayDraft[]; goal: string };
+
+const DAY_HEADER =
+  /^(?:\d{1,2}[/.]\d{1,2}\s*)?\(?[월화수목금토일](?:요일)?\)?(?:\s*\d{1,2}[/.]\d{1,2})?$/;
+
+/** "휴식 또는 8km"는 선택, 빈칸과 "휴식"은 휴식, 나머지는 필수. */
+export function guessKind(title: string): EditableKind {
+  const text = title.trim();
+  if (!text || /^휴식$/.test(text)) return "rest";
+  if (/휴식/.test(text) && /또는/.test(text)) return "optional";
+  if (/휴식/.test(text)) return "rest";
+  return "required";
+}
+
+/**
+ * 스프레드시트에서 복사한 글을 줄과 칸으로 나눈다 (탭으로 칸, 줄바꿈으로 줄).
+ * 칸 안에 줄바꿈이 있으면 시트가 큰따옴표로 감싸므로 그 안의 줄바꿈은 같은 칸으로 읽는다.
+ */
+export function splitTable(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const source = text.replace(/\r\n?/g, "\n");
+
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch === '"' && source[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"' && cell === "") {
+      quoted = true;
+    } else if (ch === "\t") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell);
+  rows.push(row);
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+
+/** 칸 하나: 첫 줄은 훈련명, 나머지 줄은 설명. */
+function dayFromCell(cell: string): DayDraft {
+  const [first = "", ...rest] = cell
+    .trim()
+    .split("\n")
+    .map((line) => line.trim());
+  const kind = guessKind(first);
+  return {
+    title: first || (kind === "rest" ? "휴식" : ""),
+    description: rest.filter(Boolean).join("\n"),
+    kind,
+  };
+}
+
+/**
+ * 숙제표 붙여넣기. 월~일 머리글 줄은 빼고, 남은 한 줄이 7칸이어야 등록한다.
+ * 맞지 않으면 등록하지 않고 확인을 부탁한다.
+ */
+export function parseHomeworkTable(
+  text: string,
+): { ok: true; days: DayDraft[] } | { ok: false; message: string } {
+  if (!text.trim()) return { ok: false, message: "숙제표를 먼저 붙여넣어 주세요." };
+  const rows = splitTable(text).filter(
+    (row) => !row.filter((c) => c.trim()).every((c) => DAY_HEADER.test(c.trim())),
+  );
+  if (rows.length !== 1 || rows[0].length !== 7) {
+    const count = rows.length === 1 ? `${rows[0].length}칸이에요` : `${rows.length}줄이에요`;
+    return {
+      ok: false,
+      message: `월~일 7칸이 맞지 않아요 (지금은 ${count}). 숙제표에서 월요일부터 일요일까지 한 줄만 복사해 주세요.`,
+    };
+  }
+  return { ok: true, days: rows[0].map(dayFromCell) };
+}
+
+/** 직접 입력을 시작할 때: 7일 모두 빈 필수 숙제. */
+export function blankDays(): DayDraft[] {
+  return Array.from({ length: 7 }, () => ({ title: "", description: "", kind: "required" }));
+}
+
+export function registeredWeeks(homework: readonly Homework[]): number[] {
+  return [...new Set(homework.map((h) => h.week))].sort((a, b) => a - b);
+}
+
+/** 숙제 관리를 처음 열면: 아직 숙제가 없는 첫 주. 모두 있으면 마지막 주. */
+export function defaultAdminWeek(homework: readonly Homework[]): number {
+  const registered = new Set(registeredWeeks(homework));
+  for (let week = 1; week <= TOTAL_WEEKS; week++) if (!registered.has(week)) return week;
+  return TOTAL_WEEKS;
+}
+
+/** 등록된 주는 저장된 내용으로, 없는 주는 null (붙여넣기나 직접 입력부터 시작). */
+export function weekDraft(
+  week: number,
+  homework: readonly Homework[],
+  weeks: readonly Week[],
+): WeekDraft | null {
+  const list = homework.filter((h) => h.week === week).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) return null;
+  return {
+    days: list.map((h) => ({ title: h.title, description: h.description, kind: h.kind })),
+    goal: weeks.find((w) => w.week === week)?.goal ?? "",
+  };
+}
+
+export function isWeekDraftChanged(draft: WeekDraft | null, initial: WeekDraft | null): boolean {
+  return JSON.stringify(draft) !== JSON.stringify(initial);
+}
+
+/** 휴식이 아닌 날은 훈련명이 있어야 한다. 문제가 없으면 null. */
+export function checkWeekDraft(week: number, days: readonly DayDraft[]): string | null {
+  const empty = days
+    .map((d, i) => (d.kind !== "rest" && !d.title.trim() ? dayName(dateOf(week, i)) : null))
+    .filter(Boolean);
+  return empty.length ? `${empty.join(", ")}요일 훈련명을 적어 주세요.` : null;
+}
+
+/** 인증이 이미 있는데 종류가 바뀌는 숙제. 저장 전에 안내한다. */
+export function kindChangesWithRecords(
+  week: number,
+  days: readonly DayDraft[],
+  homework: readonly Homework[],
+  submissions: readonly Submission[],
+): Homework[] {
+  return homework.filter((h) => {
+    if (h.week !== week) return false;
+    const day = days[Math.round((Date.parse(h.date) - Date.parse(dateOf(week, 0))) / 86_400_000)];
+    return day && day.kind !== h.kind && submissions.some((s) => s.homeworkId === h.id);
+  });
+}
+
+/**
+ * 한 주의 숙제를 저장한 결과. id는 "w{주차}d{요일}"로 정해져서 이미 올린 인증은 그대로 이어진다.
+ * 내용이나 종류가 바뀐 숙제에는 "수정됨"을 남기고,
+ * 필수에서 다른 종류로 바뀐 숙제는 이미 인증한 멤버를 완료로 계속 세도록 표시해 둔다.
+ */
+export function applyWeekDraft(
+  week: number,
+  draft: WeekDraft,
+  homework: readonly Homework[],
+  weeks: readonly Week[],
+): { homework: Homework[]; weeks: Week[]; isNew: boolean } {
+  const before = new Map(homework.filter((h) => h.week === week).map((h) => [h.id, h]));
+  const saved: Homework[] = draft.days.map((day, i) => {
+    const id = `w${week}d${i}`;
+    const title = day.title.trim() || (day.kind === "rest" ? "휴식" : "");
+    const description = day.description.trim();
+    const old = before.get(id);
+    if (!old) {
+      return {
+        id,
+        week,
+        date: dateOf(week, i),
+        title,
+        description,
+        kind: day.kind,
+        edited: false,
+        wasRequired: false,
+      };
+    }
+    const changed = old.title !== title || old.description !== description || old.kind !== day.kind;
+    return {
+      ...old,
+      title,
+      description,
+      kind: day.kind,
+      edited: old.edited || changed,
+      wasRequired: old.wasRequired || (old.kind === "required" && day.kind !== "required"),
+    };
+  });
+
+  return {
+    homework: [...homework.filter((h) => h.week !== week), ...saved],
+    weeks: [...weeks.filter((w) => w.week !== week), { week, goal: draft.goal.trim() }].sort(
+      (a, b) => a.week - b.week,
+    ),
+    isNew: before.size === 0,
+  };
+}

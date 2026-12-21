@@ -99,8 +99,8 @@ test("인증하기: 지난 숙제는 그 날짜, 앞으로 할 숙제는 오늘 
 });
 
 test("글자", () => {
-  assert.equal(certifyLabel(hw("w1d1")), "이 숙제 인증하기");
-  assert.equal(certifyLabel(hw("w1d5")), "이 훈련 인증하기");
+  assert.equal(certifyLabel(hw("w1d1")), "기록 올리기");
+  assert.equal(certifyLabel(hw("w1d5")), "기록 올리기");
   assert.equal(certifyLabel(hw("w12d6")), "대회 기록 올리기");
   assert.equal(longDate("2026-12-08"), "12월 8일 화요일");
   assert.equal(longDate("2027-02-28"), "2월 28일 일요일");

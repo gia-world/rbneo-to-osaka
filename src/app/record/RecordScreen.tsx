@@ -3,19 +3,23 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BackLink } from "@/components/BackLink";
+import { BottomSheet } from "@/components/BottomSheet";
 import { Button, LinkButton } from "@/components/Button";
+import { CalendarSheet } from "@/components/CalendarSheet";
 import { Chip } from "@/components/Chip";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { Input, Textarea } from "@/components/Field";
 import { useLeaveGuard } from "@/components/LeaveGuard";
 import { ErrorText, Notice } from "@/components/Message";
-import { OptionList, type OptionSection } from "@/components/OptionList";
+import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
-import { PhotoSlot } from "@/components/PhotoSlot";
+import { PhotoGroup } from "@/components/PhotoGroup";
 import { RpePicker } from "@/components/RpePicker";
-import { WeekStepper } from "@/components/WeekStepper";
+import { isDateString } from "@/lib/dates";
 import {
   NOT_HOMEWORK,
+  PHOTO_LIMIT,
+  RECORD_FIRST_DATE,
   checkRecord,
   defaultHomeworkId,
   homeworkChoices,
@@ -24,15 +28,14 @@ import {
   parseDistance,
   recordDays,
   recordToast,
-  recordWeekLimits,
   swapMessage,
+  type HomeworkChoices,
   type RecordDraft,
 } from "@/lib/record";
 import { useSampleStore } from "@/lib/sample-store";
 import type { Homework, Photo, Submission, User } from "@/lib/types";
-import { isDateString } from "@/lib/dates";
 import { linkTo } from "@/lib/viewer";
-import { weekOf, weekRange } from "@/lib/weeks";
+import { weekOf } from "@/lib/weeks";
 
 export function RecordScreen({
   viewer,
@@ -106,63 +109,49 @@ function RecordForm({
   const store = useSampleStore();
   const { homework, submissions, setFlash } = store;
   const heartInput = useRef<HTMLInputElement>(null);
-  const limits = recordWeekLimits(today);
   const editingId = editing?.id ?? null;
 
   const [initial] = useState<RecordDraft>(() => {
     if (editing) {
-      const photo = (kind: Photo["kind"]) =>
-        editing.photos.find((p) => p.kind === kind)?.url ?? null;
+      const urls = (kind: Photo["kind"]) =>
+        editing.photos.filter((p) => p.kind === kind && p.url).map((p) => p.url!);
       return {
         runDate: editing.runDate,
         homeworkId: editing.homeworkId ?? NOT_HOMEWORK,
-        recordPhoto: photo("record"),
-        heartPhoto: photo("heart"),
+        recordPhotos: urls("record"),
+        heartPhotos: urls("heart"),
         rpe: editing.rpe,
         distance: editing.distanceKm === null ? "" : String(editing.distanceKm),
         memo: editing.memo,
       };
     }
     const runDate = prefill.date ?? today;
-    const choices = homeworkChoices({
-      userId: viewer.id,
-      runDate,
-      today,
-      homework,
-      submissions,
-      editingId,
-    });
-    const listed = [
-      ...choices.thisWeek,
-      ...(choices.lastWeek?.items ?? []),
-      ...(choices.nextWeek?.items ?? []),
-    ];
+    const choices = homeworkChoices({ userId: viewer.id, runDate, today, homework, submissions });
     return {
       runDate,
-      homeworkId: listed.some((hw) => hw.id === prefill.homeworkId)
+      homeworkId: allChoices(choices).some((hw) => hw.id === prefill.homeworkId)
         ? prefill.homeworkId!
         : defaultHomeworkId(choices.thisWeek, runDate),
-      recordPhoto: null,
-      heartPhoto: null,
+      recordPhotos: [],
+      heartPhotos: [],
       rpe: null,
       distance: "",
       memo: "",
     };
   });
-  const [viewWeek, setViewWeek] = useState(() => weekOf(initial.runDate));
   const [runDate, setRunDate] = useState(initial.runDate);
-  /** undefined면 그날 숙제를 자동으로 고른다. 수정이나 인증하기로 들어오면 처음부터 고른 상태. */
+  /** undefined면 그날 숙제를 자동으로 고른다. 수정이나 상세에서 들어오면 처음부터 고른 상태. */
   const [pickedId, setPickedId] = useState<string | undefined>(
     editing || prefill.homeworkId ? initial.homeworkId : undefined,
   );
-  const [recordPhoto, setRecordPhoto] = useState(initial.recordPhoto);
-  const [heartPhoto, setHeartPhoto] = useState(initial.heartPhoto);
+  const [recordPhotos, setRecordPhotos] = useState(initial.recordPhotos);
+  const [heartPhotos, setHeartPhotos] = useState(initial.heartPhotos);
   const [rpe, setRpe] = useState(initial.rpe);
   const [distance, setDistance] = useState(initial.distance);
   const [memo, setMemo] = useState(initial.memo);
   const [error, setError] = useState("");
   const [nudged, setNudged] = useState(false);
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [sheet, setSheet] = useState<"calendar" | "more" | "delete" | null>(null);
 
   const choices = homeworkChoices({
     userId: viewer.id,
@@ -172,51 +161,51 @@ function RecordForm({
     submissions,
     editingId,
   });
-  const all: Homework[] = [
-    ...choices.thisWeek,
-    ...(choices.lastWeek?.items ?? []),
-    ...(choices.nextWeek?.items ?? []),
-  ];
+  const all = allChoices(choices);
   const selectedId =
     pickedId === NOT_HOMEWORK || all.some((hw) => hw.id === pickedId)
       ? pickedId!
       : defaultHomeworkId(choices.thisWeek, runDate);
   const selected = all.find((hw) => hw.id === selectedId) ?? null;
-  const swap = selected && swapMessage(selected, runDate, today);
-  const showNudge = nudged && !heartPhoto;
+  // "목록에 없나요?"에서 고른 다른 주 숙제는 원래 목록 맨 위에 고른 상태로 둔다.
+  const fromOtherWeek = selected && !choices.thisWeek.includes(selected) ? [selected] : [];
+  const showNudge = nudged && !heartPhotos.length;
 
   const draft: RecordDraft = {
     runDate,
     homeworkId: selectedId,
-    recordPhoto,
-    heartPhoto,
+    recordPhotos,
+    heartPhotos,
     rpe,
     distance,
     memo,
   };
   useLeaveGuard(isDraftChanged(draft, initial));
 
-  const sections: OptionSection<string>[] = [];
-  if (choices.lastWeek) {
-    sections.push({
-      title: "지난주",
-      options: choices.lastWeek.items.map((hw) => homeworkOption(hw, runDate)),
-      emptyText: "지난주에 남은 숙제가 없어요.",
-    });
-  }
-  if (choices.nextWeek) {
-    sections.push({
-      title: "다음 주",
-      options: choices.nextWeek.items.map((hw) => homeworkOption(hw, runDate)),
-      emptyText: choices.nextWeek.registered
-        ? "다음 주에 남은 숙제가 없어요."
-        : "다음 주 숙제가 아직 없어요.",
-    });
+  const option = (hw: Homework, showWeek = true) => ({
+    ...homeworkOption(hw, runDate, showWeek),
+    detail: swapMessage(hw, runDate),
+  });
+
+  function pickDate(date: string) {
+    setRunDate(date);
+    // 수정할 때는 고른 숙제를 그대로 두고, 그 날짜에 고를 수 없으면 기본값으로 바뀐다.
+    if (!editing) setPickedId(undefined);
+    setError("");
   }
 
-  function pickPhoto(file: File, previous: string | null, set: (url: string) => void) {
-    if (previous) URL.revokeObjectURL(previous);
-    set(URL.createObjectURL(file));
+  function addPhotos(files: File[], set: (update: (urls: string[]) => string[]) => void) {
+    const urls = files.map((file) => URL.createObjectURL(file));
+    set((list) => [...list, ...urls].slice(0, PHOTO_LIMIT));
+    setError("");
+  }
+
+  function removePhoto(index: number, set: (update: (urls: string[]) => string[]) => void) {
+    set((list) => {
+      const url = list[index];
+      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+      return list.filter((_, i) => i !== index);
+    });
   }
 
   /** 수정이면 원래 숙제 상세로, 새 기록이면 위클리로 돌아간다. */
@@ -225,9 +214,10 @@ function RecordForm({
     : linkTo("/week", query);
 
   function save() {
-    const photos: Photo[] = [];
-    if (recordPhoto) photos.push({ kind: "record", url: recordPhoto });
-    if (heartPhoto) photos.push({ kind: "heart", url: heartPhoto });
+    const photos: Photo[] = [
+      ...recordPhotos.map((url) => ({ kind: "record" as const, url })),
+      ...heartPhotos.map((url) => ({ kind: "heart" as const, url })),
+    ];
     const changes = {
       homeworkId: selected?.id ?? null,
       runDate,
@@ -254,8 +244,8 @@ function RecordForm({
 
   function submit() {
     const check = checkRecord({
-      hasRecordPhoto: !!recordPhoto,
-      hasHeartPhoto: !!heartPhoto,
+      hasRecordPhoto: recordPhotos.length > 0,
+      hasHeartPhoto: heartPhotos.length > 0,
       isHomework: !!selected,
       rpe,
       distanceText: distance,
@@ -273,7 +263,7 @@ function RecordForm({
     <>
       <div className="flex items-center justify-between">
         <BackLink href={backHref} />
-        <LinkButton tone="danger" onClick={() => setIsConfirmingDelete(true)}>
+        <LinkButton tone="danger" onClick={() => setSheet("delete")}>
           삭제
         </LinkButton>
       </div>
@@ -282,6 +272,21 @@ function RecordForm({
   ) : (
     <h1 className="text-page font-bold">기록 올리기</h1>
   );
+
+  const otherWeekSections = [
+    choices.lastWeek && {
+      title: "지난주",
+      group: choices.lastWeek,
+      emptyText: "안 한 숙제가 없어요.",
+    },
+    choices.nextWeek && {
+      title: "다음 주",
+      group: choices.nextWeek,
+      emptyText: choices.nextWeek.registered
+        ? "안 한 숙제가 없어요."
+        : "다음 주 숙제가 아직 없어요.",
+    },
+  ].filter((s) => !!s);
 
   return (
     <PageShell
@@ -292,74 +297,69 @@ function RecordForm({
     >
       <div className="flex flex-col gap-4">
         <div role="group" aria-labelledby="run-date-label">
-          <div className="flex items-center justify-between">
-            <p id="run-date-label" className="font-bold">
-              언제 뛰었나요?
-            </p>
-            <WeekStepper
-              label={weekRange(viewWeek)}
-              canPrev={viewWeek > limits.first}
-              canNext={viewWeek < limits.last}
-              onPrev={() => setViewWeek(viewWeek - 1)}
-              onNext={() => setViewWeek(viewWeek + 1)}
-            />
-          </div>
-          <div className="mt-1 grid grid-cols-7 gap-1">
-            {recordDays(viewWeek, today).map((day) => (
+          <p id="run-date-label" className="field-label">
+            언제 뛰었나요?
+          </p>
+          <div className="grid grid-cols-7 gap-1">
+            {recordDays(weekOf(runDate), today).map((day) => (
               <Chip
                 key={day.date}
                 selected={day.date === runDate}
                 caption={day.dayName}
-                disabled={day.isFuture}
-                onClick={() => {
-                  setRunDate(day.date);
-                  // 수정할 때는 고른 숙제를 그대로 두고, 그 날짜에 고를 수 없으면 기본값으로 바뀐다.
-                  if (!editing) setPickedId(undefined);
-                  setError("");
-                }}
+                disabled={day.isFuture || day.date < RECORD_FIRST_DATE}
+                onClick={() => pickDate(day.date)}
               >
                 {day.dayNumber}
               </Chip>
             ))}
           </div>
+          <LinkButton
+            aria-haspopup="dialog"
+            onClick={() => setSheet("calendar")}
+            className="mt-0.5"
+          >
+            다른 날짜 고르기
+          </LinkButton>
         </div>
 
         <div>
           <OptionList
-            key={runDate}
             label="어떤 숙제인가요?"
             options={[
-              ...choices.thisWeek.map((hw) => homeworkOption(hw, runDate)),
-              { value: NOT_HOMEWORK, label: "숙제 아님" },
+              ...fromOtherWeek.map((hw) => option(hw)),
+              ...choices.thisWeek.map((hw) => option(hw)),
+              { value: NOT_HOMEWORK, label: "숙제 아님 (개인 러닝)" },
             ]}
             value={selectedId}
             onChange={(value) => {
               setPickedId(value);
               setError("");
             }}
-            more={{ label: "목록에 없나요?", sections }}
           />
-          {swap && <p className="mt-2 text-memo font-semibold text-accent">{swap}</p>}
+          <LinkButton aria-haspopup="dialog" onClick={() => setSheet("more")} className="mt-0.5">
+            목록에 없나요?
+          </LinkButton>
         </div>
 
         <fieldset>
           <legend className="field-label">캡처 사진</legend>
-          <div className="grid grid-cols-2 gap-2">
-            <PhotoSlot
+          <div className="flex flex-col gap-3.5">
+            <PhotoGroup
               title="기록 캡처"
-              hint="가민 등 기록 화면"
-              previewUrl={recordPhoto}
-              onSelect={(file) => {
-                pickPhoto(file, recordPhoto, setRecordPhoto);
-                setError("");
-              }}
+              hint="(필수)"
+              photos={recordPhotos}
+              limit={PHOTO_LIMIT}
+              onAdd={(files) => addPhotos(files, setRecordPhotos)}
+              onRemove={(i) => removePhoto(i, setRecordPhotos)}
             />
-            <PhotoSlot
+            <PhotoGroup
               title="상세 심박"
-              hint="올리면 더 좋아요"
-              previewUrl={heartPhoto}
+              hint="(선택)"
+              photos={heartPhotos}
+              limit={PHOTO_LIMIT}
               inputRef={heartInput}
-              onSelect={(file) => pickPhoto(file, heartPhoto, setHeartPhoto)}
+              onAdd={(files) => addPhotos(files, setHeartPhotos)}
+              onRemove={(i) => removePhoto(i, setHeartPhotos)}
             />
           </div>
         </fieldset>
@@ -376,6 +376,7 @@ function RecordForm({
 
         <RpePicker
           value={rpe}
+          optional={!selected}
           onChange={(value) => {
             setRpe(value);
             setError("");
@@ -412,17 +413,65 @@ function RecordForm({
           </Button>
         </div>
 
-        {isConfirmingDelete && (
+        {sheet === "calendar" && (
+          <CalendarSheet
+            value={runDate}
+            min={RECORD_FIRST_DATE}
+            max={today}
+            note="훈련이 시작된 12월 7일부터 오늘까지 고를 수 있어요."
+            onClose={() => setSheet(null)}
+            onPick={(date) => {
+              pickDate(date);
+              setSheet(null);
+            }}
+          />
+        )}
+        {sheet === "more" && (
+          <BottomSheet title="다른 주 숙제" onClose={() => setSheet(null)}>
+            <div className="flex flex-col gap-4">
+              {otherWeekSections.map(({ title, group, emptyText }) =>
+                group.items.length ? (
+                  <OptionList
+                    key={title}
+                    label={title}
+                    options={group.items.map((hw) => option(hw, false))}
+                    value={selectedId}
+                    onChange={(value) => {
+                      setPickedId(value);
+                      setError("");
+                      setSheet(null);
+                    }}
+                  />
+                ) : (
+                  <section key={title}>
+                    <h3 className="field-label">{title}</h3>
+                    <p className="text-memo text-sub">{emptyText}</p>
+                  </section>
+                ),
+              )}
+            </div>
+          </BottomSheet>
+        )}
+        {sheet === "delete" && (
           <ConfirmSheet
             title="이 기록을 삭제할까요?"
             body="사진, 메모, 코멘트가 함께 사라지고 되돌릴 수 없어요."
             confirmLabel="삭제"
             danger
-            onClose={() => setIsConfirmingDelete(false)}
+            onClose={() => setSheet(null)}
             onConfirm={remove}
           />
         )}
       </div>
     </PageShell>
   );
+}
+
+/** 이번 주, 지난주, 다음 주에서 고를 수 있는 숙제 전부 */
+function allChoices(choices: HomeworkChoices): Homework[] {
+  return [
+    ...choices.thisWeek,
+    ...(choices.lastWeek?.items ?? []),
+    ...(choices.nextWeek?.items ?? []),
+  ];
 }

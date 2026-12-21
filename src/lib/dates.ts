@@ -34,6 +34,27 @@ export function mondayOf(date: string): string {
   return addDays(date, -dayIndex(date));
 }
 
+/** "2026-12" 같은 달의 달력. 월요일부터 한 줄에 7칸, 그 달이 아닌 칸은 null. */
+export function monthGrid(month: string): (string | null)[][] {
+  const first = `${month}-01`;
+  const days: (string | null)[] = Array.from({ length: dayIndex(first) }, () => null);
+  for (let date = first; date.startsWith(month); date = addDays(date, 1)) days.push(date);
+  while (days.length % 7) days.push(null);
+  return Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+}
+
+/** "2026-12"에서 delta만큼 옮긴 달. */
+export function addMonths(month: string, delta: number): string {
+  const [year, m] = month.split("-").map(Number);
+  const index = year * 12 + (m - 1) + delta;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+/** "2026-12" → "12월" */
+export function monthName(month: string): string {
+  return `${Number(month.slice(5, 7))}월`;
+}
+
 /** 한국 시간 기준 오늘. */
 export function todayInSeoul(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);

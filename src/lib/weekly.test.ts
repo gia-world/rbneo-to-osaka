@@ -31,7 +31,8 @@ test("멤버는 내 숙제 상태를 본다", () => {
   const cards = weeklyCards(data("member"));
   assert.equal(cards.length, 7);
   assert.equal(card(cards, 8).status, "수요일에 완료");
-  assert.equal(card(cards, 9).status, "선택");
+  assert.equal(card(cards, 9).status, "");
+  assert.equal(card(cards, 9).badge, "optional");
   assert.equal(card(cards, 10).status, "완료");
   assert.deepEqual(
     [card(cards, 12).status, card(cards, 12).statusTone, card(cards, 12).tone],

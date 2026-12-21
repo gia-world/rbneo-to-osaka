@@ -47,6 +47,8 @@ export type Homework = {
   description: string;
   kind: HomeworkKind;
   edited: boolean;
+  /** 필수였다가 선택이나 휴식으로 바뀌었다. 이미 인증한 멤버는 완료로 계속 센다. */
+  wasRequired: boolean;
 };
 
 export type PhotoKind = "record" | "heart" | "other";

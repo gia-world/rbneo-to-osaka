@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink, LinkButton, TextLink } from "@/components/Button";
+import { CalendarSheet } from "@/components/CalendarSheet";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { BackLink } from "@/components/BackLink";
@@ -15,7 +16,7 @@ import { MemberLegend } from "@/components/MemberLegend";
 import { ErrorText, Notice, Toast } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
-import { PhotoSlot } from "@/components/PhotoSlot";
+import { PhotoGroup } from "@/components/PhotoGroup";
 import { PhotoTiles } from "@/components/PhotoTiles";
 import { ProgressBar } from "@/components/ProgressBar";
 import { RecordCard, RecordMemo } from "@/components/RecordCard";
@@ -62,17 +63,13 @@ const KINDS = [
 
 const HOMEWORK = [
   { value: "sat", label: "토 · 남산 4회전 27.2km", note: "토요 훈련" },
-  { value: "wed", label: "수 · 8km", note: "선택 숙제" },
-  { value: "none", label: "숙제 아님" },
-] as const;
-
-const MORE_HOMEWORK = [
   {
-    title: "지난주",
-    options: [{ value: "lastThu", label: "목 · Zone 2 12km" }],
-    emptyText: "지난주에 남은 숙제가 없어요.",
+    value: "wed",
+    label: "수 · 8km",
+    note: "선택 숙제",
+    detail: "수요일 숙제를 토요일에 대체한 것으로 표시돼요.",
   },
-  { title: "다음 주", options: [], emptyText: "다음 주 숙제가 아직 없어요." },
+  { value: "none", label: "숙제 아님 (개인 러닝)" },
 ] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -93,15 +90,12 @@ export default function UiPage() {
   const [kind, setKind] = useState<HomeworkKind>("required");
   const [homework, setHomework] = useState<string>("sat");
   const [stepWeek, setStepWeek] = useState(2);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<string[]>(["/sample/record.svg", "/sample/heart.svg"]);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [calendarDate, setCalendarDate] = useState("2026-12-12");
   const [isDeleting, setIsDeleting] = useState(false);
   const [comment, setComment] = useState("");
   const [toast, setToast] = useState<string | null>(null);
-
-  function selectPhoto(file: File) {
-    if (preview) URL.revokeObjectURL(preview);
-    setPreview(URL.createObjectURL(file));
-  }
 
   function showToast(message: string) {
     setToast(message);
@@ -231,8 +225,24 @@ export default function UiPage() {
           options={HOMEWORK}
           value={homework}
           onChange={setHomework}
-          more={{ label: "목록에 없나요?", sections: MORE_HOMEWORK }}
         />
+        <LinkButton onClick={() => setIsCalendarOpen(true)}>
+          다른 날짜 고르기 (CalendarSheet)
+        </LinkButton>
+        {isCalendarOpen && (
+          <CalendarSheet
+            value={calendarDate}
+            min="2026-12-07"
+            max="2027-01-15"
+            note="훈련이 시작된 12월 7일부터 오늘까지 고를 수 있어요."
+            onClose={() => setIsCalendarOpen(false)}
+            onPick={(date) => {
+              setCalendarDate(date);
+              setIsCalendarOpen(false);
+              showToast(`${date}을 골랐어요`);
+            }}
+          />
+        )}
       </Section>
 
       <Section title="Field">
@@ -240,21 +250,25 @@ export default function UiPage() {
         <Textarea label="설명" placeholder="페이스, 회복 시간, 조별 안내 등" />
       </Section>
 
-      <Section title="PhotoSlot">
-        <div className="grid grid-cols-2 gap-2">
-          <PhotoSlot
-            title="기록 캡처"
-            hint="가민 등 기록 화면"
-            previewUrl={preview}
-            onSelect={selectPhoto}
-          />
-          <PhotoSlot
-            title="상세 심박"
-            hint="올리면 더 좋아요"
-            previewUrl={null}
-            onSelect={() => showToast("여기서는 왼쪽 칸만 미리보기를 보여줘요")}
-          />
-        </div>
+      <Section title="PhotoGroup">
+        <PhotoGroup
+          title="기록 캡처"
+          hint="(필수)"
+          photos={photos}
+          limit={5}
+          onAdd={(files) =>
+            setPhotos((list) => [...list, ...files.map((f) => URL.createObjectURL(f))].slice(0, 5))
+          }
+          onRemove={(i) => setPhotos((list) => list.filter((_, j) => j !== i))}
+        />
+        <PhotoGroup
+          title="상세 심박"
+          hint="(선택)"
+          photos={[]}
+          limit={5}
+          onAdd={() => {}}
+          onRemove={() => {}}
+        />
       </Section>
 
       <Section title="Card · KindBadge">

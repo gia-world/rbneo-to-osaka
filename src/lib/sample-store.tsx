@@ -28,6 +28,8 @@ type Store = {
   deleteSubmission: (id: string) => void;
   addComment: (submissionId: string, authorId: string, body: string) => void;
   deleteComment: (id: string) => void;
+  /** 숙제 관리에서 한 주의 숙제와 훈련 목적을 통째로 바꾼다. */
+  saveWeek: (homework: readonly Homework[], weeks: readonly Week[]) => void;
   /** 다른 화면으로 넘어간 뒤 보여줄 안내 */
   flash: string | null;
   setFlash: (message: string | null) => void;
@@ -36,6 +38,8 @@ type Store = {
 const StoreContext = createContext<Store | null>(null);
 
 export function SampleStoreProvider({ children }: { children: ReactNode }) {
+  const [homework, setHomework] = useState<readonly Homework[]>(SAMPLE_HOMEWORK);
+  const [weeks, setWeeks] = useState<readonly Week[]>(SAMPLE_WEEKS);
   const [submissions, setSubmissions] = useState<readonly Submission[]>(SAMPLE_SUBMISSIONS);
   const [comments, setComments] = useState<readonly Comment[]>(SAMPLE_COMMENTS);
   const [flash, setFlash] = useState<string | null>(null);
@@ -79,11 +83,16 @@ export function SampleStoreProvider({ children }: { children: ReactNode }) {
     ]);
   }, []);
 
+  const saveWeek = useCallback((nextHomework: readonly Homework[], nextWeeks: readonly Week[]) => {
+    setHomework(nextHomework);
+    setWeeks(nextWeeks);
+  }, []);
+
   const store = useMemo<Store>(
     () => ({
       users: SAMPLE_USERS,
-      weeks: SAMPLE_WEEKS,
-      homework: SAMPLE_HOMEWORK,
+      weeks,
+      homework,
       submissions,
       comments,
       saveSubmission,
@@ -91,10 +100,14 @@ export function SampleStoreProvider({ children }: { children: ReactNode }) {
       deleteSubmission,
       addComment,
       deleteComment,
+      saveWeek,
       flash,
       setFlash,
     }),
     [
+      homework,
+      weeks,
+      saveWeek,
       submissions,
       comments,
       saveSubmission,

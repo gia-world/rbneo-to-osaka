@@ -1,4 +1,4 @@
-import { completedOnLabel, isAwaitingCoach, isSaturdayTraining, members } from "./homework.ts";
+import { completedOnLabel, isAwaitingCoach, members } from "./homework.ts";
 import type { Comment, CommentAuthor, Homework, Photo, Submission, User } from "./types.ts";
 import { weekOf } from "./weeks.ts";
 
@@ -119,10 +119,9 @@ export function homeworkDetail({
   };
 }
 
-/** "이 숙제 인증하기", 토요일은 "이 훈련 인증하기", 대회는 "대회 기록 올리기". */
+/** 숙제 상세에서 기록 올리기로 가는 버튼. 대회는 "대회 기록 올리기". */
 export function certifyLabel(homework: Homework): string {
-  if (homework.kind === "race") return "대회 기록 올리기";
-  return isSaturdayTraining(homework) ? "이 훈련 인증하기" : "이 숙제 인증하기";
+  return homework.kind === "race" ? "대회 기록 올리기" : "기록 올리기";
 }
 
 /** "12월 8일 화요일" */

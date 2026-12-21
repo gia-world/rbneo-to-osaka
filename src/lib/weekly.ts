@@ -86,7 +86,7 @@ function cardStatus(hw: Homework, data: WeeklyData): Pick<DayCardView, "status" 
     case "missed":
       return { status: "아직 안 올림", statusTone: "ink" };
     case "pending": {
-      const status = hw.date === today ? "오늘" : hw.kind === "optional" ? "선택" : "";
+      const status = hw.date === today ? "오늘" : "";
       return { status, statusTone: "accent" };
     }
   }
@@ -107,7 +107,8 @@ export function weeklyCards(data: WeeklyData): DayCardView[] {
     dayNumber: dayOfMonth(hw.date),
     title: hw.title,
     sub: [hw.description.split("\n")[0], hw.edited ? "수정됨" : ""].filter(Boolean).join(" · "),
-    badge: hw.kind === "race" ? "race" : null,
+    // "선택"은 누르는 것처럼 보이지 않게 훈련명 옆 회색 뱃지로 둔다.
+    badge: hw.kind === "race" || hw.kind === "optional" ? hw.kind : null,
     tone: hw.date === today ? "today" : hw.kind === "rest" ? "rest" : "plain",
     ...cardStatus(hw, data),
     dots:

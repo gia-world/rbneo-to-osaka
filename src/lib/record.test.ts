@@ -10,7 +10,7 @@ import {
   parseDistance,
   recordDays,
   recordToast,
-  recordWeekLimits,
+  RECORD_FIRST_DATE,
   rpeWord,
   swapMessage,
   type RecordDraft,
@@ -41,8 +41,8 @@ test("날짜는 고른 주의 월~일이고, 아직 오지 않은 날은 누를 
   );
 });
 
-test("1주차부터 오늘이 있는 주까지 고를 수 있다", () => {
-  assert.deepEqual(recordWeekLimits("2026-12-21"), { first: 1, last: 3 });
+test("기록할 수 있는 첫날은 훈련이 시작된 12월 7일", () => {
+  assert.equal(RECORD_FIRST_DATE, "2026-12-07");
 });
 
 test("뛴 날짜가 속한 주의 안 한 숙제만 먼저 보여주고, 그날 숙제를 고른다", () => {
@@ -100,31 +100,37 @@ test("수정 중인 기록의 숙제는 남은 숙제로 본다", () => {
 });
 
 test("다른 날 숙제를 고르면 대체 안내", () => {
-  assert.equal(swapMessage(hw("w1d1"), "2026-12-08", "2026-12-12"), null);
+  assert.equal(swapMessage(hw("w1d1"), "2026-12-08"), null);
   assert.equal(
-    swapMessage(hw("w1d1"), "2026-12-09", "2026-12-12"),
-    "화요일 숙제를 수요일에 한 것으로 표시돼요.",
+    swapMessage(hw("w1d1"), "2026-12-09"),
+    "화요일 숙제를 수요일에 대체한 것으로 표시돼요.",
   );
   assert.equal(
-    swapMessage(hw("w1d5"), "2026-12-11", "2026-12-12"),
-    "토요일 훈련을 금요일에 한 것으로 표시돼요.",
+    swapMessage(hw("w1d5"), "2026-12-11"),
+    "토요일 훈련을 금요일에 대체한 것으로 표시돼요.",
   );
   assert.equal(
-    swapMessage(hw("w2d3"), "2026-12-21", "2026-12-21"),
-    "지난주 목요일 숙제를 오늘 한 것으로 표시돼요.",
+    swapMessage(hw("w2d3"), "2026-12-21"),
+    "지난주 목요일 숙제를 이번 주 월요일에 대체한 것으로 표시돼요.",
   );
   assert.equal(
-    swapMessage(hw("w2d1"), "2026-12-12", "2026-12-12"),
-    "다음 주 화요일 숙제를 오늘 한 것으로 표시돼요.",
+    swapMessage(hw("w2d1"), "2026-12-12"),
+    "다음 주 화요일 숙제를 이번 주 토요일에 대체한 것으로 표시돼요.",
   );
+});
+
+test("다른 주 숙제는 목록에서 주를 붙인다", () => {
+  assert.equal(homeworkOption(hw("w2d3"), "2026-12-12").label, "다음 주 목 · Zone 2 12km");
+  assert.equal(homeworkOption(hw("w1d3"), "2026-12-15").label, "지난주 목 · Zone 2 15km");
+  assert.equal(homeworkOption(hw("w1d3"), "2026-12-15", false).label, "목 · Zone 2 15km");
 });
 
 test("처음과 달라졌으면 쓰던 내용이 있다", () => {
   const initial: RecordDraft = {
     runDate: "2026-12-12",
     homeworkId: "w1d5",
-    recordPhoto: null,
-    heartPhoto: null,
+    recordPhotos: [],
+    heartPhotos: [],
     rpe: null,
     distance: "",
     memo: "",
@@ -132,7 +138,8 @@ test("처음과 달라졌으면 쓰던 내용이 있다", () => {
   assert.equal(isDraftChanged(initial, initial), false);
   assert.equal(isDraftChanged({ ...initial, memo: "  " }, initial), false);
   assert.equal(isDraftChanged({ ...initial, rpe: 5 }, initial), true);
-  assert.equal(isDraftChanged({ ...initial, recordPhoto: "blob:1" }, initial), true);
+  assert.equal(isDraftChanged({ ...initial, recordPhotos: ["blob:1"] }, initial), true);
+  assert.equal(isDraftChanged({ ...initial, recordPhotos: [] }, initial), false);
 });
 
 test("RPE 설명", () => {

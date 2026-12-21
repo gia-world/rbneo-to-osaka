@@ -5,15 +5,18 @@ import { Icon } from "./Icon";
 const ARROW =
   "flex h-11 w-10 shrink-0 items-center justify-center rounded-inner disabled:text-line";
 
-/** 이전 주/다음 주 화살표만 있는 작은 주 이동 (기록 올리기의 날짜 칸). */
+/** 이전/다음 화살표만 있는 작은 이동 (달력 창의 달, 먼슬리의 달). 기본은 주 이동. */
 export function WeekStepper({
   label,
   canPrev,
   canNext,
   onPrev,
   onNext,
+  unit = "주",
 }: {
   label: string;
+  /** 화살표를 읽어 줄 때 쓰는 단위: "이전 주", "이전 달" */
+  unit?: "주" | "달";
   canPrev: boolean;
   canNext: boolean;
   onPrev: () => void;
@@ -23,7 +26,7 @@ export function WeekStepper({
     <div className="flex items-center">
       <button
         type="button"
-        aria-label="이전 주"
+        aria-label={`이전 ${unit}`}
         disabled={!canPrev}
         onClick={onPrev}
         className={ARROW}
@@ -35,7 +38,7 @@ export function WeekStepper({
       </span>
       <button
         type="button"
-        aria-label="다음 주"
+        aria-label={`다음 ${unit}`}
         disabled={!canNext}
         onClick={onNext}
         className={ARROW}
