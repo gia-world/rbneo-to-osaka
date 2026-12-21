@@ -24,19 +24,25 @@ export function BottomNav({
   role,
   active,
   query = "",
+  readOnly = false,
 }: {
   role: Role;
   active?: Tab;
   /** 확인용 설정(?as=, ?today=)을 다른 화면에도 이어 붙인다. */
   query?: string;
+  /** 보기 전용이면 기록 올리기와 숙제 관리를 뺀다. */
+  readOnly?: boolean;
 }) {
+  const tabs = TABS_BY_ROLE[role].filter(
+    (key) => !readOnly || (key !== "record" && key !== "homework"),
+  );
   return (
     <nav
       aria-label="메뉴"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-hair bg-white pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid max-w-md auto-cols-fr grid-flow-col px-2 py-1.5">
-        {TABS_BY_ROLE[role].map((key) => {
+        {tabs.map((key) => {
           const tab = TABS[key];
           const isActive = key === active;
           return (

@@ -8,6 +8,7 @@ import { StatRow } from "@/components/StatRow";
 import { mineView, type MineFilter } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 
 const FILTERS: readonly { value: MineFilter; label: string }[] = [
@@ -32,7 +33,7 @@ export function MineScreen({
 
   if (viewer.role !== "member") {
     return (
-      <PageShell role={viewer.role} query={query} header={header}>
+      <PageShell role={viewer.role} mode={seasonMode(today)} query={query} header={header}>
         <p className="py-12 text-center text-sub">내 기록은 멤버만 볼 수 있어요.</p>
       </PageShell>
     );
@@ -50,7 +51,13 @@ export function MineScreen({
   });
 
   return (
-    <PageShell role={viewer.role} activeTab="mine" query={query} header={header}>
+    <PageShell
+      role={viewer.role}
+      mode={seasonMode(today)}
+      activeTab="mine"
+      query={query}
+      header={header}
+    >
       <StatRow
         items={[
           { value: view.rate, label: "숙제 달성률" },

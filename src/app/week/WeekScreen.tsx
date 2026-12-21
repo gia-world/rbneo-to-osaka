@@ -14,6 +14,7 @@ import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 import { memberLegend, otherWeeksAwaiting, weeklyCards, weeklySummary } from "@/lib/weekly";
 
@@ -57,6 +58,7 @@ export function WeekScreen({
   return (
     <PageShell
       role={viewer.role}
+      mode={seasonMode(today)}
       activeTab="week"
       query={query}
       header={
@@ -126,7 +128,7 @@ export function WeekScreen({
       ) : (
         <div className="py-12 text-center">
           <p className="mb-4 text-sub">아직 등록된 숙제가 없어요.</p>
-          {viewer.role === "coach" && (
+          {viewer.role === "coach" && seasonMode(today) === "open" && (
             <ButtonLink href={linkTo("/homework", query, { week })}>숙제 등록하기</ButtonLink>
           )}
         </div>

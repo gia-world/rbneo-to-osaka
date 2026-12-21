@@ -34,6 +34,7 @@ import {
 } from "@/lib/record";
 import { useSampleStore } from "@/lib/sample-store";
 import type { Homework, Photo, Submission, User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 import { weekOf } from "@/lib/weeks";
 
@@ -59,18 +60,21 @@ export function RecordScreen({
   const title = editId ? "기록 수정" : "기록 올리기";
 
   const message =
-    viewer.role !== "member"
-      ? "기록은 멤버만 올릴 수 있어요."
-      : editId && !editing
-        ? "기록을 찾을 수 없어요. 이미 삭제했을 수 있어요."
-        : editing && editing.userId !== viewer.id
-          ? "내 기록만 고칠 수 있어요."
-          : null;
+    seasonMode(today) !== "open"
+      ? "이제 새 기록은 올릴 수 없어요."
+      : viewer.role !== "member"
+        ? "기록은 멤버만 올릴 수 있어요."
+        : editId && !editing
+          ? "기록을 찾을 수 없어요. 이미 삭제했을 수 있어요."
+          : editing && editing.userId !== viewer.id
+            ? "내 기록만 고칠 수 있어요."
+            : null;
 
   if (message) {
     return (
       <PageShell
         role={viewer.role}
+        mode={seasonMode(today)}
         query={query}
         header={<h1 className="text-page font-bold">{title}</h1>}
       >
@@ -291,6 +295,7 @@ function RecordForm({
   return (
     <PageShell
       role={viewer.role}
+      mode={seasonMode(today)}
       activeTab={editing ? "week" : "record"}
       query={query}
       header={header}

@@ -111,7 +111,7 @@ function rpeText(s: Submission): string {
 
 /** 그 달 숙제만으로 낸 달성률 (계산 규칙은 achievement와 같다). */
 export function monthAchievement(
-  userId: string,
+  user: string | Pick<User, "id" | "startWeek">,
   month: string,
   homework: readonly Homework[],
   submissions: readonly Submission[],
@@ -119,7 +119,7 @@ export function monthAchievement(
   startWeek = ACHIEVEMENT_START_WEEK,
 ): Achievement {
   const inMonth = homework.filter((h) => h.date.startsWith(month));
-  return achievement(userId, inMonth, submissions, today, startWeek);
+  return achievement(user, inMonth, submissions, today, startWeek);
 }
 
 /** 그 달에 뛴 개인 러닝 횟수. userId가 없으면 멤버 전체. */
@@ -280,7 +280,7 @@ export function monthView({
   const team = members(users);
   const rates = team.map((user) => ({
     user,
-    score: monthAchievement(user.id, month, homework, submissions, today, startWeek),
+    score: monthAchievement(user, month, homework, submissions, today, startWeek),
   }));
   const total = (who ? rates.filter((r) => r.user.id === who) : rates).reduce(
     (sum, r) => ({ done: sum.done + r.score.done, due: sum.due + r.score.due }),

@@ -8,6 +8,7 @@ import { ConfirmSheet } from "./ConfirmSheet";
 import { AppLink, useLeaveGuard } from "./LeaveGuard";
 import { PhotoTiles } from "./PhotoTiles";
 import { RecordCard, RecordMemo } from "./RecordCard";
+import { useIsReadOnly } from "./Season";
 
 export type FeedRecord = {
   id: string;
@@ -40,6 +41,8 @@ export function RecordFeed({
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // 보기 전용이면 코멘트 쓰기·지우기와 기록 수정을 숨긴다.
+  const readOnly = useIsReadOnly();
 
   useLeaveGuard(Object.values(drafts).some((d) => d.trim()));
 
@@ -64,7 +67,7 @@ export function RecordFeed({
             note={record.note}
             rpe={record.rpe}
             badge={record.awaiting && <Badge>코멘트 대기</Badge>}
-            editHref={record.editHref}
+            editHref={readOnly ? undefined : record.editHref}
           >
             <PhotoTiles photos={record.photos} owner={record.name} />
             {record.memo && <RecordMemo>{record.memo}</RecordMemo>}
@@ -75,20 +78,22 @@ export function RecordFeed({
                     key={c.id}
                     author={c.author}
                     body={c.body}
-                    onDelete={c.canDelete ? () => setDeletingId(c.id) : undefined}
+                    onDelete={c.canDelete && !readOnly ? () => setDeletingId(c.id) : undefined}
                   />
                 ))}
               </div>
             )}
-            <CommentForm
-              label={`${record.name} 기록에 코멘트`}
-              value={drafts[record.id] ?? ""}
-              onChange={(value) => setDrafts({ ...drafts, [record.id]: value })}
-              onSubmit={(body) => {
-                onComment(record.id, body);
-                setDrafts({ ...drafts, [record.id]: "" });
-              }}
-            />
+            {!readOnly && (
+              <CommentForm
+                label={`${record.name} 기록에 코멘트`}
+                value={drafts[record.id] ?? ""}
+                onChange={(value) => setDrafts({ ...drafts, [record.id]: value })}
+                onSubmit={(body) => {
+                  onComment(record.id, body);
+                  setDrafts({ ...drafts, [record.id]: "" });
+                }}
+              />
+            )}
           </RecordCard>
         ),
       )}

@@ -11,6 +11,7 @@ import { dayHeading, dayRecords, isMonth, movedText } from "@/lib/monthly";
 import { coachCommentsToSee } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 
 export function DayScreen({
@@ -18,6 +19,7 @@ export function DayScreen({
   who,
   from,
   viewer,
+  today,
   query,
 }: {
   date: string;
@@ -26,6 +28,7 @@ export function DayScreen({
   /** 있으면 그 멤버의 기록만 */
   who: string | null;
   viewer: User;
+  today: string;
   query: string;
 }) {
   const { users, homework, submissions, comments, addComment, deleteComment, setFlash, markSeen } =
@@ -64,6 +67,7 @@ export function DayScreen({
     return (
       <PageShell
         role={viewer.role}
+        mode={seasonMode(today)}
         activeTab={tab}
         query={query}
         header={
@@ -83,6 +87,7 @@ export function DayScreen({
   return (
     <PageShell
       role={viewer.role}
+      mode={seasonMode(today)}
       activeTab={tab}
       query={query}
       header={

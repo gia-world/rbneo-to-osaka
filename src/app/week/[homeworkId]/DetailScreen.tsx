@@ -12,6 +12,7 @@ import { coachCommentsToSee } from "@/lib/mine";
 import { useSampleStore } from "@/lib/sample-store";
 import { dayIndex } from "@/lib/dates";
 import type { Homework, User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 
 export function DetailScreen({
@@ -30,6 +31,7 @@ export function DetailScreen({
     return (
       <PageShell
         role={viewer.role}
+        mode={seasonMode(today)}
         activeTab="week"
         query={query}
         header={
@@ -60,6 +62,7 @@ function HomeworkDetailView({
   const { users, submissions, comments, addComment, deleteComment, setFlash, markSeen } =
     useSampleStore();
   const detail = homeworkDetail({ homework, viewer, users, submissions, comments, today });
+  const isOpen = seasonMode(today) === "open";
   const toSee = coachCommentsToSee(
     viewer,
     detail.records.map((r) => r.submission.id),
@@ -75,13 +78,14 @@ function HomeworkDetailView({
   return (
     <PageShell
       role={viewer.role}
+      mode={seasonMode(today)}
       activeTab="week"
       query={query}
       header={
         <>
           <div className="flex items-center justify-between">
             <BackLink href={linkTo("/week", query, { week: homework.week })} />
-            {viewer.role === "coach" && homework.kind !== "race" && (
+            {isOpen && viewer.role === "coach" && homework.kind !== "race" && (
               <TextLink
                 href={linkTo("/homework", query, {
                   week: homework.week,
@@ -103,7 +107,7 @@ function HomeworkDetailView({
         </>
       }
     >
-      {detail.certifyDate && (
+      {isOpen && detail.certifyDate && (
         <ButtonLink
           full
           href={linkTo("/record", query, { homework: homework.id, date: detail.certifyDate })}

@@ -27,6 +27,7 @@ import {
 } from "@/lib/homework-admin";
 import { useSampleStore } from "@/lib/sample-store";
 import type { User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 import { dateOf } from "@/lib/weeks";
 
@@ -37,11 +38,13 @@ const MODES = [
 
 export function HomeworkScreen({
   viewer,
+  today,
   query,
   initialWeek,
   openDay,
 }: {
   viewer: User;
+  today: string;
   query: string;
   /** 없으면 아직 숙제가 없는 첫 주 */
   initialWeek: number | null;
@@ -60,10 +63,14 @@ export function HomeworkScreen({
     </>
   );
 
-  if (viewer.role !== "coach") {
+  if (viewer.role !== "coach" || seasonMode(today) !== "open") {
     return (
-      <PageShell role={viewer.role} query={query} header={header}>
-        <p className="py-12 text-center text-sub">숙제 관리는 코치님만 할 수 있어요.</p>
+      <PageShell role={viewer.role} mode={seasonMode(today)} query={query} header={header}>
+        <p className="py-12 text-center text-sub">
+          {viewer.role !== "coach"
+            ? "숙제 관리는 코치님만 할 수 있어요."
+            : "이제 숙제는 고칠 수 없어요."}
+        </p>
       </PageShell>
     );
   }
@@ -75,7 +82,13 @@ export function HomeworkScreen({
   }
 
   return (
-    <PageShell role={viewer.role} activeTab="homework" query={query} header={header}>
+    <PageShell
+      role={viewer.role}
+      mode={seasonMode(today)}
+      activeTab="homework"
+      query={query}
+      header={header}
+    >
       <div className="flex justify-center">
         <WeekPicker week={week} registeredWeeks={registeredWeeks(homework)} onChange={changeWeek} />
       </div>

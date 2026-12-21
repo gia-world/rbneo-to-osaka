@@ -13,6 +13,7 @@ import { members } from "@/lib/homework";
 import { defaultMonth, MONTHS, monthView } from "@/lib/monthly";
 import { useSampleStore } from "@/lib/sample-store";
 import { DOT_STATUS_LABEL, type DotStatus, type User } from "@/lib/types";
+import { seasonMode } from "@/lib/season";
 import { linkTo } from "@/lib/viewer";
 import { DAY_NAMES } from "@/lib/weeks";
 
@@ -71,6 +72,7 @@ export function MonthScreen({
   return (
     <PageShell
       role={viewer.role}
+      mode={seasonMode(today)}
       activeTab="month"
       query={query}
       header={

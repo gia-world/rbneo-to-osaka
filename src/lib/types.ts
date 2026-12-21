@@ -34,6 +34,11 @@ export type User = {
   color: MemberColor | null;
   /** 현황표와 달력에서 멤버 자리 순서 */
   order: number;
+  /**
+   * 참여를 시작한 주차. 처음부터 함께한 사람은 1.
+   * 중간에 들어온 멤버는 이 주차부터 달성률을 센다 (나간 멤버의 색과 자리는 이어받는다).
+   */
+  startWeek: number;
 };
 
 export type Week = { week: number; goal: string };
