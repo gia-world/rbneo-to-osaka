@@ -102,15 +102,15 @@ test("멤버 헤더: 그 주 필수 숙제 중 완료한 수 (미리 한 숙제�
 });
 
 test("코치 헤더는 모든 주차의 코멘트 대기, 다른 주의 대기는 따로 알려준다", () => {
-  assert.deepEqual(weeklySummary(later("coach")), { value: "35", label: "코멘트 대기" });
-  assert.deepEqual(weeklySummary(later("coach", 7)), { value: "35", label: "코멘트 대기" });
+  assert.deepEqual(weeklySummary(later("coach")), { value: "35", label: "코멘트 대기 (전체)" });
+  assert.deepEqual(weeklySummary(later("coach", 7)), { value: "35", label: "코멘트 대기 (전체)" });
   assert.deepEqual(otherWeeksAwaiting(later("coach")), [{ week: 4, count: 18 }]);
   assert.deepEqual(otherWeeksAwaiting(later("coach", 5)), [
     { week: 3, count: 17 },
     { week: 4, count: 18 },
   ]);
   // 1~2주차 기록은 앱이 생기기 전이라 세지 않는다.
-  assert.deepEqual(weeklySummary(data("coach")), { value: "0", label: "코멘트 대기" });
+  assert.deepEqual(weeklySummary(data("coach")), { value: "0", label: "코멘트 대기 (전체)" });
   assert.deepEqual(otherWeeksAwaiting(data("coach", 3)), []);
 });
 
@@ -128,12 +128,12 @@ test("멤버 색 안내는 현황표와 같은 순서로 멤버만", () => {
   assert.deepEqual(
     memberLegend(SAMPLE_USERS).map((m) => [m.name, m.color]),
     [
-      ["지혜", 1],
-      ["멤버 2", 2],
+      ["지혜", 2],
+      ["멤버 2", 1],
       ["멤버 3", 3],
-      ["멤버 4", 4],
-      ["멤버 5", 5],
-      ["멤버 6", 6],
+      ["멤버 4", 5],
+      ["멤버 5", 6],
+      ["멤버 6", 4],
     ],
   );
 });

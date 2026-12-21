@@ -22,6 +22,15 @@ export const INVITED_AS: Record<Role, string> = {
   staff: "스탭으로",
 };
 
+/** 초대 링크 첫 화면 문구. 멤버는 인증하고, 코치와 스탭은 코멘트를 남긴다. */
+export function inviteIntro(role: Role): string {
+  const what = role === "member" ? "인증해요." : "코멘트를 남겨요.";
+  return `${INVITED_AS[role]} 초대받았어요. 오사카 마라톤까지 함께 훈련과 숙제를 확인하고 ${what}`;
+}
+
+/** 이름 확인 설명. 역할과 상관없이 같다. */
+export const NAME_INTRO = "클래스 사람들에게 이 이름으로 보여요.";
+
 /** 초대 링크로 가입할 수 없을 때 첫 화면 (get_invite의 closed_reason) */
 export function closedInvite(
   reason: string,
@@ -36,17 +45,18 @@ export function closedInvite(
             note: "코치나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요.",
           }
         : {
-            title: "이미 코치님이 함께하고 있어요",
-            body: "받은 링크가 맞는지 링크를 보내 준 분에게 확인해 주세요.",
+            title: "코치 자리가 이미 채워졌어요",
+            body: "링크를 보내 준 분에게 알려 주세요.",
+            note: "멤버나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요.",
           };
     case "app_closed":
       return {
         title: "훈련이 끝났어요",
-        body: "오사카 마라톤까지의 훈련이 끝나서 새로 들어올 수 없어요.",
+        body: "훈련이 끝나 새로 가입할 수 없어요.",
       };
     default:
       return {
-        title: "초대 링크가 바뀌었어요",
+        title: "이 초대 링크는 더 이상 쓸 수 없어요",
         body: "링크를 보내 준 분에게 새 링크를 받아 주세요.",
       };
   }

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { IntroScreen } from "@/components/IntroScreen";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
-import { closedInvite, INVITED_AS, kakaoName } from "@/lib/join";
+import { closedInvite, inviteIntro, kakaoName, NAME_INTRO } from "@/lib/join";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { JoinForm } from "./JoinForm";
 
@@ -51,7 +51,7 @@ export default async function InvitePage(props: PageProps<"/join/[code]">) {
         <IntroScreen
           brand={invite.class_name}
           title="훈련 인증 보드"
-          body={`${INVITED_AS[invite.role]} 초대받았어요. 오사카 마라톤까지 함께 훈련과 숙제를 확인하고 인증해요.`}
+          body={inviteIntro(invite.role)}
           note={
             params.login === "failed"
               ? "카카오 로그인을 마치지 못했어요. 다시 해 주세요."
@@ -68,7 +68,7 @@ export default async function InvitePage(props: PageProps<"/join/[code]">) {
       <IntroScreen
         brand={invite.class_name}
         title="이름을 확인해 주세요"
-        body="멤버들에게 이 이름으로 보여요. 한글 2~4글자로 적어 주세요."
+        body={NAME_INTRO}
         action={<JoinForm code={code} defaultName={kakaoName(user.user_metadata)} />}
       />
     </main>

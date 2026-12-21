@@ -9,6 +9,7 @@ import type {
   User,
   Week,
 } from "./types.ts";
+import { MEMBER_COLOR_ORDER, seatOf } from "./types.ts";
 
 /**
  * 화면이 쓰는 클래스 데이터 한 벌. 서버에서 읽어 화면의 저장소로 넘긴다.
@@ -24,6 +25,8 @@ export type ClassData = {
   comments: Comment[];
   /** 로그인한 사람이 이미 본 코치 코멘트 id (새 코멘트 점) */
   seenComments: string[];
+  /** 코치가 이미 읽은 코멘트 id (답글 알림). 코치가 아니면 비어 있다. */
+  seenReplies: string[];
 };
 
 export function toSettings(row: Tables<"app_settings">): ClassSettings {
@@ -51,7 +54,7 @@ export function toUsers(rows: readonly Tables<"profiles">[]): User[] {
     name: r.name,
     role: r.role,
     color: r.role === "member" ? (r.color as MemberColor) : null,
-    order: r.role === "member" ? r.color! : 7 + others.indexOf(r),
+    order: r.role === "member" ? seatOf(r.color as MemberColor) : 7 + others.indexOf(r),
     startWeek: r.start_week,
   }));
 }
@@ -142,6 +145,23 @@ export function seenCoachComments(
     .map((c) => c.id);
 }
 
+/**
+ * 코치가 이미 읽은 답글: 기록의 coach_seen_at(코치가 그 기록을 마지막으로 연 시각) 이전에 달린 코멘트.
+ * 화면은 코멘트 id로 안 읽은 답글을 센다 (lib/replies).
+ */
+export function seenByCoach(
+  rows: readonly Pick<Tables<"submissions">, "id" | "coach_seen_at">[],
+  comments: readonly Comment[],
+): string[] {
+  const seenAt = new Map(rows.filter((r) => r.coach_seen_at).map((r) => [r.id, r.coach_seen_at!]));
+  return comments
+    .filter((c) => {
+      const at = seenAt.get(c.submissionId);
+      return at !== undefined && Date.parse(c.createdAt) <= Date.parse(at);
+    })
+    .map((c) => c.id);
+}
+
 /** 사진 경로 목록 (원본과 썸네일). 한 번에 주소를 받아 오려고 모은다. */
 export function photoPaths(photos: readonly Tables<"submission_photos">[]): string[] {
   return photos.flatMap((p) => (p.thumb_path ? [p.path, p.thumb_path] : [p.path]));
@@ -174,7 +194,7 @@ export function colorChoices(
       .filter((r) => r.id !== viewerId && r.role === "member" && r.status === "active")
       .map((r) => [r.color, r.name]),
   );
-  return ([1, 2, 3, 4, 5, 6] as const).map((color) => ({
+  return MEMBER_COLOR_ORDER.map((color) => ({
     color,
     takenBy: owners.get(color) ?? null,
   }));

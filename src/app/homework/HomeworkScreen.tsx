@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { DayEditor } from "@/components/DayEditor";
@@ -17,12 +18,16 @@ import {
   blankDays,
   checkWeekDraft,
   defaultAdminWeek,
+  hasWeekStarted,
+  isRaceSlot,
   isWeekDraftChanged,
   kindChangesWithRecords,
   moveDay,
   parseHomeworkTable,
   registeredWeeks,
+  repasteDays,
   weekDraft,
+  withRaceDay,
   type WeekDraft,
 } from "@/lib/homework-admin";
 import { useClassStore } from "@/lib/class-store";
@@ -44,6 +49,7 @@ export function HomeworkScreen({
   query,
   initialWeek,
   openDay,
+  backHref,
 }: {
   viewer: User;
   today: string;
@@ -52,14 +58,17 @@ export function HomeworkScreen({
   initialWeek: number | null;
   /** 숙제 상세의 "숙제 수정"으로 들어오면 그 요일을 펼쳐 둔다. */
   openDay: number | null;
+  /** 숙제 상세에서 들어오면 그 상세로 돌아가는 주소 */
+  backHref: string | null;
 }) {
   const { homework, settings } = useClassStore();
-  const [week, setWeek] = useState(() => initialWeek ?? defaultAdminWeek(homework));
+  const [week, setWeek] = useState(() => initialWeek ?? defaultAdminWeek(homework, today));
   const [pendingWeek, setPendingWeek] = useState<number | null>(null);
   const isDirty = useRef(false);
 
   const header = (
     <>
+      {backHref && <BackLink href={backHref} label="숙제 상세로" />}
       <h1 className="text-page font-bold">숙제 관리</h1>
       <p className="mt-1 text-small text-sub">등록하면 멤버와 스탭에게 바로 보여요</p>
     </>
@@ -104,6 +113,7 @@ export function HomeworkScreen({
         // 주차를 옮기면 처음부터 다시 채운다.
         key={week}
         week={week}
+        today={today}
         query={query}
         openDay={week === initialWeek ? openDay : null}
         onDirtyChange={(dirty) => {
@@ -130,11 +140,13 @@ export function HomeworkScreen({
 
 function WeekEditor({
   week,
+  today,
   query,
   openDay,
   onDirtyChange,
 }: {
   week: number;
+  today: string;
   query: string;
   openDay: number | null;
   onDirtyChange: (dirty: boolean) => void;
@@ -151,7 +163,10 @@ function WeekEditor({
   const [open, setOpen] = useState<number | null>(openDay);
   const [error, setError] = useState("");
   const [isWarning, setIsWarning] = useState(false);
+  const [isRepasting, setIsRepasting] = useState(false);
   const isNew = initial === null;
+  const isStarted = hasWeekStarted(week, today);
+  const showPaste = (isNew && mode === "paste" && !draft) || isRepasting;
 
   const dirty = isWeekDraftChanged(draft, initial) || (!draft && pasteText.trim() !== "");
   useEffect(() => {
@@ -160,7 +175,7 @@ function WeekEditor({
   useLeaveGuard(dirty);
 
   function startManual() {
-    setDraft({ days: blankDays(), goal: "" });
+    setDraft({ days: blankDays(week), goal: "" });
     setOpen(0);
   }
 
@@ -168,7 +183,12 @@ function WeekEditor({
     const result = parseHomeworkTable(pasteText);
     if (!result.ok) return setPasteError(result.message);
     setPasteError("");
-    setDraft({ days: result.days, goal: draft?.goal ?? "" });
+    setDraft({
+      days: draft ? repasteDays(week, draft.days, result.days) : withRaceDay(week, result.days),
+      goal: draft?.goal ?? "",
+    });
+    setIsRepasting(false);
+    setPasteText("");
     setOpen(null);
   }
 
@@ -203,7 +223,9 @@ function WeekEditor({
     commit();
   }
 
-  const lockedDays = draft ? draft.days.flatMap((d, i) => (d.kind === "race" ? [i] : [])) : [];
+  const lockedDays = draft
+    ? draft.days.flatMap((d, i) => (d.kind === "race" || isRaceSlot(week, i) ? [i] : []))
+    : [];
 
   return (
     <>
@@ -221,7 +243,13 @@ function WeekEditor({
         />
       )}
 
-      {isNew && mode === "paste" && !draft && (
+      {!isNew && !isStarted && !isRepasting && (
+        <Button full variant="text" onClick={() => setIsRepasting(true)}>
+          표 다시 붙여넣기
+        </Button>
+      )}
+
+      {showPaste && (
         <div className="flex flex-col gap-1.5">
           <Textarea
             label="숙제표에서 월~일 칸을 복사해 붙여넣으세요"
@@ -236,6 +264,24 @@ function WeekEditor({
             요일별로 나누기
           </Button>
           {pasteError && <ErrorText>{pasteError}</ErrorText>}
+          {isRepasting && (
+            <>
+              <p className="text-small text-sub">
+                7일을 한 번에 바꿔요. 이미 올린 기록은 같은 요일 숙제에 그대로 붙어 있어요.
+              </p>
+              <Button
+                full
+                variant="text"
+                onClick={() => {
+                  setIsRepasting(false);
+                  setPasteText("");
+                  setPasteError("");
+                }}
+              >
+                붙여넣기 그만두기
+              </Button>
+            </>
+          )}
         </div>
       )}
 
@@ -262,6 +308,7 @@ function WeekEditor({
                 setOpen(to);
               }}
               lockedDays={lockedDays}
+              canMove={!isStarted}
             />
           ))}
 

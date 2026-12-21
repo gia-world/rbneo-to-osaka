@@ -34,8 +34,17 @@ export function DayScreen({
   today: string;
   query: string;
 }) {
-  const { users, homework, submissions, comments, addComment, deleteComment, markSeen, settings } =
-    useClassStore();
+  const {
+    users,
+    homework,
+    submissions,
+    comments,
+    addComment,
+    deleteComment,
+    markSeen,
+    markRepliesSeen,
+    settings,
+  } = useClassStore();
   const { setFlash } = useFlash();
   const month = date.slice(0, 7);
   const person = users.find((u) => u.id === who && u.role === "member") ?? null;
@@ -62,6 +71,17 @@ export function DayScreen({
     comments,
     users,
   ).join(",");
+  // 코치가 열어 본 기록의 답글은 모두 읽음으로 바꾼다 (답글 알림).
+  const openedByCoach =
+    viewer.role === "coach"
+      ? day.records
+          .filter((r) => !r.moved)
+          .map((r) => r.submission.id)
+          .join(",")
+      : "";
+  useEffect(() => {
+    if (isValid && openedByCoach) markRepliesSeen(openedByCoach.split(","));
+  }, [isValid, openedByCoach, markRepliesSeen]);
   // 내 기록의 코치 코멘트를 열어 봤으니 새 코멘트 점을 지운다.
   useEffect(() => {
     if (isValid && toSee) markSeen(toSee.split(","));
@@ -105,7 +125,7 @@ export function DayScreen({
                 ? "내 기록"
                 : `${person.name}의 기록`}
           </h1>
-          <p className="mt-1 text-small text-sub">{dayHeading(day.homework)}</p>
+          <p className="mt-1 text-small text-sub">{dayHeading(day.homework, date)}</p>
         </>
       }
     >

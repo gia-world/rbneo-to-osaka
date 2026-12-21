@@ -17,7 +17,8 @@ const KIND_OPTIONS = (["required", "optional", "rest"] as const).map((value) => 
 
 /**
  * 숙제 관리의 요일 한 칸. 접혀 있으면 훈련명, 설명, 종류 뱃지(읽기 전용)만 보이고,
- * 펼치면 종류와 내용을 고치고 다른 요일로 옮길 수 있다. 대회 날은 고치지 않는다.
+ * 펼치면 종류와 내용을 고치고, 주가 시작하기 전이면 다른 요일과 자리를 바꿀 수 있다.
+ * 대회 날(12주차 일요일)은 고치지 않는다.
  */
 export function DayEditor({
   dayIndex,
@@ -30,6 +31,7 @@ export function DayEditor({
   onChange,
   onMove,
   lockedDays = [],
+  canMove = true,
 }: {
   /** 월=0 */
   dayIndex: number;
@@ -44,6 +46,8 @@ export function DayEditor({
   onMove: (to: number) => void;
   /** 옮길 수 없는 요일 (대회 날) */
   lockedDays?: readonly number[];
+  /** 그 주가 시작하기 전에만 요일을 옮길 수 있다. */
+  canMove?: boolean;
 }) {
   const dayName = DAY_NAMES[dayIndex];
   const isRace = kind === "race";
@@ -72,8 +76,13 @@ export function DayEditor({
             <b className="text-title">{name}</b>
             <KindBadge kind={kind} />
           </span>
-          {description && !isOpen && (
-            <span className="block text-small whitespace-pre-line text-sub">{description}</span>
+          {isRace ? (
+            <span className="block text-small text-sub">대회 날이라 숙제를 낼 수 없어요</span>
+          ) : (
+            description &&
+            !isOpen && (
+              <span className="block text-small whitespace-pre-line text-sub">{description}</span>
+            )
           )}
         </span>
         {!isRace && (
@@ -91,6 +100,31 @@ export function DayEditor({
             value={kind as EditableKind}
             onChange={(value) => onChange({ kind: value })}
           />
+          {canMove ? (
+            <div role="group" aria-label="요일 옮기기">
+              <p className="field-label">요일 옮기기</p>
+              <div className="grid grid-cols-7 gap-1">
+                {DAY_NAMES.map((day, i) => (
+                  <Chip
+                    key={day}
+                    selected={i === dayIndex}
+                    disabled={lockedDays.includes(i)}
+                    aria-label={i === dayIndex ? `${day}요일 (지금)` : `${day}요일로 옮기기`}
+                    onClick={() => i !== dayIndex && onMove(i)}
+                  >
+                    {day}
+                  </Chip>
+                ))}
+              </div>
+              <p className="mt-1.5 text-small text-sub">
+                고른 요일의 숙제와 자리를 바꿔요. 주가 시작되면 옮길 수 없어요.
+              </p>
+            </div>
+          ) : (
+            <p className="text-small text-sub">
+              이미 시작한 주라 요일은 옮길 수 없어요. 내용과 종류만 고칠 수 있어요.
+            </p>
+          )}
           <Input
             label="훈련명"
             placeholder="예: 1,600m × 6~7"
@@ -104,26 +138,6 @@ export function DayEditor({
             value={description}
             onChange={(e) => onChange({ description: e.target.value })}
           />
-          <div role="group" aria-label="다른 요일로 옮기기">
-            <p className="field-label">다른 요일로 옮기기</p>
-            <div className="grid grid-cols-7 gap-1">
-              {DAY_NAMES.map((day, i) => (
-                <Chip
-                  key={day}
-                  selected={i === dayIndex}
-                  disabled={lockedDays.includes(i)}
-                  aria-label={i === dayIndex ? `${day}요일 (지금)` : `${day}요일로 옮기기`}
-                  onClick={() => i !== dayIndex && onMove(i)}
-                >
-                  {day}
-                </Chip>
-              ))}
-            </div>
-            <p className="mt-1 text-small text-sub">
-              그 요일에 있던 숙제는 {dayName}요일로 와요. 이미 올린 기록은 숙제에 그대로 붙어
-              있어요.
-            </p>
-          </div>
         </div>
       )}
     </div>

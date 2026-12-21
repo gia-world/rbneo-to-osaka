@@ -1,4 +1,5 @@
 import { addDays } from "./dates.ts";
+import type { Role } from "./types.ts";
 import { dateOf, TOTAL_WEEKS } from "./weeks.ts";
 
 /** 대회 날 (12주차 일요일). 기록과 코멘트는 되지만 달성률에는 넣지 않고 다른 날로 대체할 수 없다. */
@@ -24,6 +25,19 @@ export function seasonMode(
   if (today >= CLOSED_FROM) return "closed";
   if (readOnlyFrom !== null && today >= readOnlyFrom) return "readOnly";
   return "open";
+}
+
+/** 4월 1일부터 어느 주소로 들어와도 이 화면 하나만 보여준다 (기록은 보이지 않는다). */
+export const CLOSED_SCREEN = {
+  title: "훈련 인증 보드는 3월 31일에 닫혔어요",
+  body: "오사카까지 함께해 주셔서 고마워요.",
+} as const;
+
+/** 보기 전용 기간 위클리 안내 아래 줄. 코치에게는 사진 저장을 한 번 더 알린다. */
+export function closingNote(role: Role): string {
+  return role === "coach"
+    ? "4월 1일에 앱이 닫혀요. 필요한 사진은 그 전에 저장해 주세요."
+    : "4월 1일에 앱이 닫혀요.";
 }
 
 /** 보기 전용 기간의 안내 (위클리 위, 기록 상세 위). */

@@ -120,6 +120,14 @@ export function MonthScreen({
             {data.rate === null ? "–" : `${data.rate}%`}
           </p>
           <p className="mt-1 text-small text-sub">{isAll ? "팀 달성률" : `${who.name} 달성률`}</p>
+          {!isAll && (
+            <p className="text-small text-sub">
+              전체 누적{" "}
+              <b className="num text-ink">
+                {data.cumulativeRate === null ? "–" : `${data.cumulativeRate}%`}
+              </b>
+            </p>
+          )}
           <p className="text-small text-sub">개인 러닝 {data.personalRuns}회</p>
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-1.5 gap-y-1">

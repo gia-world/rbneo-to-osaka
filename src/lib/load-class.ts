@@ -4,6 +4,7 @@ import { createBatcher } from "./batch";
 import {
   needsColor,
   photoPaths,
+  seenByCoach,
   seenCoachComments,
   toComments,
   toHomework,
@@ -18,6 +19,7 @@ import {
   SAMPLE_COMMENTS,
   SAMPLE_HOMEWORK,
   SAMPLE_SEEN_COMMENTS,
+  SAMPLE_SEEN_REPLIES,
   SAMPLE_SUBMISSIONS,
   SAMPLE_USERS,
   SAMPLE_WEEKS,
@@ -92,6 +94,7 @@ export async function loadClass(params: SearchParams): Promise<LoadedClass> {
       submissions: toSubmissions(submissions.data!, photos.data!, urls),
       comments: commentList,
       seenComments: seenCoachComments(viewer.id, submissions.data!, commentList, users),
+      seenReplies: viewer.role === "coach" ? seenByCoach(submissions.data!, commentList) : [],
     },
   };
 }
@@ -110,6 +113,7 @@ function sampleData(): ClassData {
     submissions: [...SAMPLE_SUBMISSIONS],
     comments: [...SAMPLE_COMMENTS],
     seenComments: [...SAMPLE_SEEN_COMMENTS],
+    seenReplies: [...SAMPLE_SEEN_REPLIES],
   };
 }
 

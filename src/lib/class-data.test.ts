@@ -4,6 +4,7 @@ import {
   colorChoices,
   needsColor,
   photoPaths,
+  seenByCoach,
   seenCoachComments,
   toComments,
   toHomework,
@@ -30,7 +31,7 @@ const profile = (
   left_at: status === "left" ? joined : null,
 });
 
-test("멤버는 색 순서로, 코치와 스탭은 그 뒤에 가입 순으로 선다. 빠진 멤버는 뺀다", () => {
+test("멤버는 컬러 자리 순서(주황·하늘·초록·노랑·분홍·보라)로, 코치와 스탭은 그 뒤에 가입 순으로 선다. 빠진 멤버는 뺀다", () => {
   const users = toUsers([
     profile("s2", "staff", null, "2026-12-03"),
     profile("m2", "member", 2, "2026-12-01"),
@@ -42,9 +43,9 @@ test("멤버는 색 순서로, 코치와 스탭은 그 뒤에 가입 순으로 �
     users.map((u) => [u.id, u.order, u.color]),
     [
       ["s2", 8, null],
-      ["m2", 2, 2],
+      ["m2", 1, 2],
       ["c", 7, null],
-      ["m1", 1, 1],
+      ["m1", 2, 1],
     ],
   );
 });
@@ -85,6 +86,7 @@ const subRow = (id: string, seen: string | null = null): Tables<"submissions"> =
   memo: "",
   counts_as_required: true,
   coach_comment_seen_at: seen,
+  coach_seen_at: null,
   created_at: "2026-12-22T12:00:00Z",
   updated_at: "",
 });
@@ -151,6 +153,10 @@ test("내 기록을 마지막으로 연 뒤에 달린 코치 코멘트만 새 �
   const rows = [subRow("s1", "2026-12-22T20:00:00Z")];
   assert.deepEqual(seenCoachComments("m1", rows, comments, users), ["old"]);
   assert.deepEqual(seenCoachComments("someone", rows, comments, users), []);
+  // 코치가 그 기록을 연 시각(coach_seen_at) 전에 달린 코멘트는 코치가 읽었다.
+  const opened = [{ ...subRow("s1"), coach_seen_at: "2026-12-22T20:00:00Z" }];
+  assert.deepEqual(seenByCoach(opened, comments).sort(), ["mine", "old"]);
+  assert.deepEqual(seenByCoach(rows, comments), []);
 });
 
 test("숙제 관리 저장: DB에 없던 숙제는 id를 비운다", () => {
@@ -178,6 +184,11 @@ test("색을 고르지 않은 멤버는 현황표에 넣지 않고, 색 고르�
   );
   assert.equal(needsColor(rows[1]), true);
   assert.equal(needsColor(rows[2]), false);
+  // 칸은 자리 순서(주황·하늘·초록·노랑·분홍·보라)로 놓인다.
+  assert.deepEqual(
+    colorChoices(rows, "new").map((c) => c.color),
+    [2, 1, 3, 5, 6, 4],
+  );
   // 빠진 멤버의 색은 다시 고를 수 있다.
   assert.deepEqual(
     colorChoices(rows, "new")

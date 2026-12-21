@@ -1,5 +1,19 @@
-import { completedOnLabel, isAwaitingCoach, members, withDistance } from "./homework.ts";
-import type { Comment, CommentAuthor, Homework, Photo, Submission, User } from "./types.ts";
+import {
+  completedOnLabel,
+  isAwaitingCoach,
+  members,
+  personalTitle,
+  withDistance,
+} from "./homework.ts";
+import type {
+  Comment,
+  CommentAuthor,
+  Homework,
+  Photo,
+  PhotoKind,
+  Submission,
+  User,
+} from "./types.ts";
 import { linkTo } from "./viewer.ts";
 import { weekOf } from "./weeks.ts";
 
@@ -90,17 +104,25 @@ export function homeworkDetail({
   const order = new Map(team.map((m, i) => [m.id, i]));
   const isCoach = viewer.role === "coach";
 
+  // 그 숙제 기록과 함께, 숙제 날에 올린 개인 러닝도 보여준다.
   const records = submissions
-    .filter((s) => s.homeworkId === homework.id && order.has(s.userId))
+    .filter(
+      (s) =>
+        order.has(s.userId) &&
+        (s.homeworkId === homework.id || (s.homeworkId === null && s.runDate === homework.date)),
+    )
     .map((s): RecordView => {
       const awaiting = isCoach && isAwaitingCoach(s, comments, users, [homework]);
+      const label =
+        s.homeworkId === null
+          ? personalTitle(s)
+          : s.runDate !== homework.date
+            ? completedOnLabel(homework, s.runDate)
+            : "";
       return {
         submission: s,
         user: team[order.get(s.userId)!],
-        note: withDistance(
-          s.runDate !== homework.date ? completedOnLabel(homework, s.runDate) : "",
-          s.distanceKm,
-        ),
+        note: withDistance(label, s.distanceKm),
         awaiting,
         canEdit: viewer.role === "member" && s.userId === viewer.id,
         photos: s.photos.filter((p) => p.url),
@@ -111,10 +133,12 @@ export function homeworkDetail({
         ),
       };
     })
-    // 코치에게는 대기 중인 기록을 맨 위에 모은다.
+    // 코치에게는 대기 중인 기록을 맨 위에 모은다. 같은 멤버는 숙제 기록을 개인 러닝보다 앞에.
     .sort(
       (a, b) =>
-        Number(b.awaiting) - Number(a.awaiting) || order.get(a.user.id)! - order.get(b.user.id)!,
+        Number(b.awaiting) - Number(a.awaiting) ||
+        order.get(a.user.id)! - order.get(b.user.id)! ||
+        Number(a.submission.homeworkId === null) - Number(b.submission.homeworkId === null),
     );
 
   return {
@@ -135,6 +159,19 @@ export function longDate(date: string): string {
   return `${month}월 ${day}일 ${names[new Date(`${date}T00:00:00Z`).getUTCDay()]}요일`;
 }
 
+const PHOTO_FILE_KIND: Record<PhotoKind, string> = { record: "기록캡처", heart: "상세심박" };
+
+/** 코치가 저장하는 사진 파일 이름: "지혜_1209_기록캡처_1.jpg" (번호는 칸 안 순서, 1부터) */
+export function photoFileName(name: string, runDate: string, kind: PhotoKind, n: number): string {
+  const [, month, day] = runDate.split("-");
+  return `${name}_${month}${day}_${PHOTO_FILE_KIND[kind]}_${n}.jpg`;
+}
+
+/** 사진 크게 보기 위쪽: "지혜 · 12월 9일 수요일" */
+export function photoViewerTitle(name: string, runDate: string): string {
+  return `${name} · ${longDate(runDate)}`;
+}
+
 /** 기록 카드 목록(RecordFeed)에 넘길 모양. 내 기록이면 고치는 주소를 붙인다. */
 export function feedRecord(record: RecordView, query: string) {
   const s = record.submission;
@@ -142,6 +179,7 @@ export function feedRecord(record: RecordView, query: string) {
     id: s.id,
     name: record.user.name,
     color: record.user.color!,
+    runDate: s.runDate,
     note: record.note,
     rpe: s.rpe,
     memo: s.memo,

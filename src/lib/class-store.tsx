@@ -13,6 +13,7 @@ import {
 import { weekDays, type ClassData } from "./class-data";
 import { toActionError } from "./db-errors";
 import { compressImage, compressThumbnail } from "./image";
+import { repliesSeenBy } from "./replies";
 import { createClient } from "./supabase/client";
 import type { Comment, Homework, Photo, PhotoKind, Submission, Week } from "./types";
 
@@ -38,8 +39,9 @@ export type RecordInput = Pick<
  * - source가 sample이면 (개발용, 로그인 전) 화면 안에서만 바뀌고 새로고침하면 처음으로 돌아간다.
  * 쓰기 함수는 실패하면 화면 문구를 담은 ActionError를 던진다.
  */
-type Store = Omit<ClassData, "seenComments"> & {
+type Store = Omit<ClassData, "seenComments" | "seenReplies"> & {
   seenComments: ReadonlySet<string>;
+  seenReplies: ReadonlySet<string>;
   /** id가 없으면 새 기록. 고쳐도 코멘트는 그대로 둔다. */
   saveRecord: (id: string | null, input: RecordInput) => Promise<void>;
   /** 사진, 메모, 코멘트가 함께 사라진다. */
@@ -50,6 +52,8 @@ type Store = Omit<ClassData, "seenComments"> & {
   saveWeek: (week: number, homework: readonly Homework[], weeks: readonly Week[]) => Promise<void>;
   /** 코치 코멘트를 열어 봤다 (새 코멘트 점을 지운다). */
   markSeen: (commentIds: readonly string[]) => void;
+  /** 코치가 기록들을 열어 봤다 (숙제 상세, 먼슬리 날짜). 그 기록의 답글을 모두 읽음으로 바꾼다. */
+  markRepliesSeen: (submissionIds: readonly string[]) => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -268,28 +272,49 @@ export function ClassStoreProvider({
     [isSample, state.seenComments, state.comments, update],
   );
 
+  const markRepliesSeen = useCallback(
+    (submissionIds: readonly string[]) => {
+      const ids = repliesSeenBy(submissionIds, state.comments);
+      const fresh = ids.filter((id) => !state.seenReplies.includes(id));
+      if (!fresh.length) return;
+      update((s) => ({ seenReplies: [...s.seenReplies, ...fresh] }));
+      if (isSample) return;
+      const unseen = [
+        ...new Set(state.comments.filter((c) => fresh.includes(c.id)).map((c) => c.submissionId)),
+      ];
+      // 읽음 표시뿐이라 실패해도 화면을 막지 않는다. 다음에 열면 다시 표시한다.
+      void createClient().rpc("mark_seen_by_coach", { p_submission_ids: unseen });
+    },
+    [isSample, state.seenReplies, state.comments, update],
+  );
+
   const seenComments = useMemo(() => new Set(state.seenComments), [state.seenComments]);
+  const seenReplies = useMemo(() => new Set(state.seenReplies), [state.seenReplies]);
 
   const store = useMemo<Store>(
     () => ({
       ...state,
       seenComments,
+      seenReplies,
       saveRecord,
       deleteSubmission,
       addComment,
       deleteComment,
       saveWeek,
       markSeen,
+      markRepliesSeen,
     }),
     [
       state,
       seenComments,
+      seenReplies,
       saveRecord,
       deleteSubmission,
       addComment,
       deleteComment,
       saveWeek,
       markSeen,
+      markRepliesSeen,
     ],
   );
 

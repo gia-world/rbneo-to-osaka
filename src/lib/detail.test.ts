@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { certifyDate, certifyLabel, homeworkDetail, longDate, sortComments } from "./detail.ts";
+import {
+  certifyDate,
+  certifyLabel,
+  homeworkDetail,
+  longDate,
+  photoFileName,
+  photoViewerTitle,
+  sortComments,
+} from "./detail.ts";
 import { addDays } from "./dates.ts";
 import { SAMPLE_COMMENTS, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
 import type { Comment, Role } from "./types.ts";
@@ -26,10 +34,15 @@ test("멤버 순서대로 올린 기록만 보여주고, 대체한 날을 적는
   assert.equal(records[0].note, "수요일에 완료");
   assert.equal(records[1].note, "");
   // 안 올린 멤버(멤버 3, 멤버 5)는 따로 보여주지 않는다.
+  // 숙제 날에 올린 개인 러닝도 함께 보여주고, 같은 멤버는 숙제 기록 뒤에 둔다.
+  const friday = detail("w1d4", "member").records;
   assert.deepEqual(
-    detail("w1d4", "member").records.map((r) => r.user.id),
-    ["u1", "u2", "u4", "u6"],
+    friday.map((r) => r.user.id),
+    ["u1", "u2", "u2", "u4", "u6"],
   );
+  assert.equal(friday[1].submission.homeworkId, "w1d4");
+  assert.equal(friday[2].note, "개인 러닝 · 3km");
+  assert.equal(friday[2].awaiting, false);
 });
 
 test("내 기록만 고칠 수 있다", () => {
@@ -117,4 +130,10 @@ test("글자", () => {
   assert.equal(certifyLabel(hw("w12d6")), "대회 기록 올리기");
   assert.equal(longDate("2026-12-08"), "12월 8일 화요일");
   assert.equal(longDate("2027-02-28"), "2월 28일 일요일");
+});
+
+test("사진 저장 파일 이름과 크게 보기 위쪽 글자", () => {
+  assert.equal(photoFileName("지혜", "2026-12-09", "record", 1), "지혜_1209_기록캡처_1.jpg");
+  assert.equal(photoFileName("민수", "2027-01-05", "heart", 2), "민수_0105_상세심박_2.jpg");
+  assert.equal(photoViewerTitle("지혜", "2026-12-09"), "지혜 · 12월 9일 수요일");
 });

@@ -63,8 +63,16 @@ function HomeworkDetailView({
   today: string;
   query: string;
 }) {
-  const { users, submissions, comments, addComment, deleteComment, markSeen, settings } =
-    useClassStore();
+  const {
+    users,
+    submissions,
+    comments,
+    addComment,
+    deleteComment,
+    markSeen,
+    markRepliesSeen,
+    settings,
+  } = useClassStore();
   const { setFlash } = useFlash();
   const detail = homeworkDetail({ homework, viewer, users, submissions, comments, today });
   const isOpen = seasonMode(today, settings.readOnlyFrom) === "open";
@@ -75,6 +83,12 @@ function HomeworkDetailView({
     comments,
     users,
   ).join(",");
+  // 코치가 열어 본 기록의 답글은 모두 읽음으로 바꾼다 (답글 알림).
+  const openedByCoach =
+    viewer.role === "coach" ? detail.records.map((r) => r.submission.id).join(",") : "";
+  useEffect(() => {
+    if (true && openedByCoach) markRepliesSeen(openedByCoach.split(","));
+  }, [openedByCoach, markRepliesSeen]);
   // 내 기록의 코치 코멘트를 열어 봤으니 새 코멘트 점을 지운다.
   useEffect(() => {
     if (toSee) markSeen(toSee.split(","));
@@ -95,6 +109,7 @@ function HomeworkDetailView({
                 href={linkTo("/homework", query, {
                   week: homework.week,
                   day: dayIndex(homework.date),
+                  from: homework.id,
                 })}
               >
                 숙제 수정

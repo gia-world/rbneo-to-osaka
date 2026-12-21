@@ -40,7 +40,7 @@ function Screen(props: { choices: ReturnType<typeof colorChoices>; preview: bool
     <main className="flex flex-1 flex-col">
       <IntroScreen
         title="내 컬러를 골라 주세요"
-        body="달력과 현황표에서 이 컬러로 보여요. 이미 고른 컬러는 고를 수 없어요."
+        body="고른 컬러가 달력과 현황표에서 내 컬러가 돼요. 내 자리도 이 칸 순서 그대로예요."
         action={<ColorForm {...props} />}
       />
     </main>

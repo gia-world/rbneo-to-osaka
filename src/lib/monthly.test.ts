@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { achievement, percent } from "./homework.ts";
 import { test } from "node:test";
+import { MEMBER_COLOR_ORDER } from "./types.ts";
 import {
   canOpenDay,
   dayHeading,
@@ -161,6 +163,21 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
     sub: "",
   });
 
+  // 막대는 멤버 자리 순서(컬러 순서), 달력 칸 안 동그라미 순서와 같다.
+  assert.deepEqual(
+    all.members.map((m) => m.user.color),
+    MEMBER_COLOR_ORDER,
+  );
+  assert.equal(all.cumulativeRate, null);
+
+  // 개인 보기는 그 달 달성률 아래에 전체 누적 달성률도 준다.
+  const janOne = monthView({ ...base, today: "2027-01-10", month: "2027-01", who: "u1" });
+  const u1 = SAMPLE_USERS.find((u) => u.id === "u1")!;
+  assert.equal(janOne.cumulativeRate, percent(achievement(u1, H, S, "2027-01-10", 1)));
+  // 예시 데이터는 1월 숙제가 없어서 그 달 달성률은 없지만, 12월까지의 누적은 보인다.
+  assert.equal(janOne.rate, null);
+  assert.equal(janOne.cumulativeRate, 42);
+
   const feb = monthView({ ...base, month: "2027-02", who: null });
   assert.equal(feb.rate, null);
   assert.equal(feb.cells.find((c) => c?.date === "2027-02-28")!.isRace, true);
@@ -180,6 +197,12 @@ test('12월 6일 개인 러닝은 "첫 훈련"으로 보인다', () => {
     markText({ status: "personal", withPersonal: false, submission: first })?.main,
     "첫 훈련",
   );
+  // 먼슬리에서는 숙제 완료로 보인다 (달성률과 개인 러닝 횟수에는 넣지 않는다).
+  const firstMark = dayMark(first.userId, "2026-12-06", H, [first]);
+  assert.equal(firstMark.status, "done");
+  assert.equal(markText(firstMark)?.main, "첫 훈련");
+  assert.equal(dayHeading(undefined, "2026-12-06"), "숙제: 첫 훈련");
+  assert.equal(dayHeading(undefined, "2026-12-05"), "숙제: 없음");
   // 다른 날 개인 러닝은 그대로
   assert.equal(runLabel({ ...first, runDate: "2026-12-07" }, undefined), "개인 러닝");
 });
