@@ -1,4 +1,4 @@
--- 1~12주차 훈련 목적과 등록된 숙제 (2026-12-21 DB 내용). 멤버·기록 데이터는 넣지 않는다.
+-- 1~4주차 훈련 목적과 숙제, 12주차 대회 (2026-12-21 DB 내용). 멤버·기록 데이터는 넣지 않는다.
 -- 빈 프로젝트를 다시 만들 때만 쓴다: 목적은 비어 있을 때만 채우고, 숙제는 그 날짜에 없을 때만 넣는다.
 begin;
 update public.weeks set goal = 'POINT TRAINING · 역치 부근 누적 노출
@@ -21,7 +21,6 @@ update public.weeks set goal = 'POINT TRAINING
 
 LONG RUN
 장시간 유산소 에너지 대사 시간을 확보하고 후반부 페이스 상승을 통해 목표 마라톤 페이스에 대한 적응을 강화합니다.', updated_at = now() where week = 4 and goal = '';
-update public.weeks set goal = '대회 주간: 몸을 가볍게 유지하고 충분히 쉬어요.', updated_at = now() where week = 12 and goal = '';
 insert into public.homework (date, title, description, kind)
 select v.date::date, v.title, v.description, v.kind::public.homework_kind
 from (values
@@ -65,12 +64,6 @@ B조 5:15/km · 400m 126초 · 2,000m 10분 30초
   ('2027-01-01', '조깅 4km', '6:10/km', 'required'),
   ('2027-01-02', '25km Long Run', '토요 훈련 · 15km 6:30 · 5km 6:20 · 5km 6:10', 'required'),
   ('2027-01-03', '휴식', '', 'rest'),
-  ('2027-02-22', '휴식', '', 'rest'),
-  ('2027-02-23', '조깅 6km + 질주 4회', '6:10/km · 질주 100m', 'required'),
-  ('2027-02-24', '휴식', '', 'rest'),
-  ('2027-02-25', '조깅 5km', '6:20/km', 'required'),
-  ('2027-02-26', '휴식', '', 'rest'),
-  ('2027-02-27', '조깅 3km', '토요 훈련 · 아주 가볍게', 'required'),
   ('2027-02-28', '오사카 마라톤', '42.195km · 오사카', 'race')) as v(date, title, description, kind)
 where not exists (select 1 from public.homework h where h.date = v.date::date);
 commit;
