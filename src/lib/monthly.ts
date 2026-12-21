@@ -268,7 +268,7 @@ export type MonthCellView = {
 };
 
 /**
- * 먼슬리 한 달 화면. who가 없으면 전체 보기 (팀 달성률, 멤버 전체 개인 러닝).
+ * 먼슬리 한 달 화면. who가 없으면 전체 보기 (이번 달 달성률, 멤버 전체 개인 러닝).
  * 달력 칸은 월요일부터 7칸씩이고 그 달이 아닌 칸은 null.
  */
 export function monthView({
@@ -298,7 +298,9 @@ export function monthView({
   const team = members(users);
   const rates = team.map((user) => ({
     user,
-    score: monthAchievement(user, month, homework, submissions, today, startWeek),
+    // 먼슬리 달성률은 그 달에 내준 숙제 전체로 센다 (달성률 시작 주차 설정과 상관없이).
+    // 중간에 들어온 멤버는 들어온 주차부터 센다. startWeek는 개인 보기의 전체 누적에만 쓴다.
+    score: monthAchievement(user, month, homework, submissions, today, 1),
   }));
   const total = (who ? rates.filter((r) => r.user.id === who) : rates).reduce(
     (sum, r) => ({ done: sum.done + r.score.done, due: sum.due + r.score.due }),

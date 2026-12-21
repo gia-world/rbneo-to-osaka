@@ -157,6 +157,8 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
 
   const one = monthView({ ...base, month: "2026-12", who: "u1" });
   assert.equal(one.rate, 75);
+  // 먼슬리 달성률은 달성률 시작 주차(3주차) 설정과 상관없이 그 달 숙제 전체로 센다.
+  assert.equal(monthView({ ...base, month: "2026-12", who: "u1", startWeek: 3 }).rate, 75);
   assert.equal(one.personalRuns, 1);
   assert.deepEqual(one.cells.find((c) => c?.date === "2026-12-08")!.text, {
     main: "→ 수",
