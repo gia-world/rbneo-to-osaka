@@ -9,8 +9,11 @@ const ICON: Partial<Record<DotStatus, IconName>> = {
   moved: "arrowRight",
 };
 
-/** 파스텔 테두리는 흰 배경에서 흐려서, 테두리만 있는 표시는 같은 색을 진하게 쓴다. */
-function dotStyle(status: DotStatus, color: string): CSSProperties {
+/**
+ * 상태별 테두리와 바탕. 먼슬리 개인 보기의 글자 칸도 같은 규칙을 쓴다.
+ * 파스텔 테두리는 흰 배경에서 흐려서, 테두리만 있는 표시는 같은 색을 진하게 쓴다.
+ */
+export function statusStyle(status: DotStatus, color: string): CSSProperties {
   if (status === "empty") return { borderColor: "var(--color-line)", borderStyle: "dashed" };
   if (status === "done" || status === "swapped") return { borderColor: color, background: color };
   return {
@@ -41,7 +44,7 @@ export function StatusDot({
   return (
     <span
       {...(name ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-      style={dotStyle(status, color ? `var(--color-m${color})` : "var(--color-line)")}
+      style={statusStyle(status, color ? `var(--color-m${color})` : "var(--color-line)")}
       className={cx(
         "relative flex shrink-0 items-center justify-center rounded-full border-2 text-ink",
         size === "l" ? "size-[22px]" : "size-[19px]",

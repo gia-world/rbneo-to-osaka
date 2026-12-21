@@ -1,5 +1,6 @@
 import { completedOnLabel, isAwaitingCoach, members } from "./homework.ts";
 import type { Comment, CommentAuthor, Homework, Photo, Submission, User } from "./types.ts";
+import { linkTo } from "./viewer.ts";
 import { weekOf } from "./weeks.ts";
 
 export type CommentView = {
@@ -129,4 +130,21 @@ export function longDate(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   const names = ["일", "월", "화", "수", "목", "금", "토"];
   return `${month}월 ${day}일 ${names[new Date(`${date}T00:00:00Z`).getUTCDay()]}요일`;
+}
+
+/** 기록 카드 목록(RecordFeed)에 넘길 모양. 내 기록이면 고치는 주소를 붙인다. */
+export function feedRecord(record: RecordView, query: string) {
+  const s = record.submission;
+  return {
+    id: s.id,
+    name: record.user.name,
+    color: record.user.color!,
+    note: record.note,
+    rpe: s.rpe,
+    memo: s.memo,
+    photos: record.photos,
+    comments: record.comments,
+    awaiting: record.awaiting,
+    editHref: record.canEdit ? linkTo("/record", query, { edit: s.id }) : undefined,
+  };
 }

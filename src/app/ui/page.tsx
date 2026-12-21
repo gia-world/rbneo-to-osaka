@@ -14,6 +14,8 @@ import { DayEditor } from "@/components/DayEditor";
 import { Input, Textarea } from "@/components/Field";
 import { KindBadge } from "@/components/KindBadge";
 import { MemberLegend } from "@/components/MemberLegend";
+import { MemberRate } from "@/components/MemberRate";
+import { MonthCell } from "@/components/MonthCell";
 import { ErrorText, Notice, Toast } from "@/components/Message";
 import { OptionList } from "@/components/OptionList";
 import { PageShell } from "@/components/PageShell";
@@ -24,6 +26,7 @@ import { RecordCard, RecordMemo } from "@/components/RecordCard";
 import { RpePicker } from "@/components/RpePicker";
 import { Segment } from "@/components/Segment";
 import { Stat } from "@/components/Stat";
+import { RecordFeed } from "@/components/RecordFeed";
 import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
 import { WeekStepper } from "@/components/WeekStepper";
@@ -361,6 +364,102 @@ export default function UiPage() {
           onToggle={() => {}}
           onChange={() => {}}
           onMove={() => {}}
+        />
+      </Section>
+
+      <Section title="MemberRate">
+        <div className="grid grid-cols-2 gap-1.5">
+          <MemberRate name="지혜" color={1} percent={86} selected onClick={() => {}} />
+          <MemberRate name="멤버 2" color={2} percent={null} selected={false} onClick={() => {}} />
+        </div>
+      </Section>
+
+      <Section title="MonthCell">
+        <div className="grid grid-cols-7 gap-[3px]">
+          <MonthCell />
+          <MonthCell
+            day={8}
+            label="전체 보기"
+            onClick={() => {}}
+            dots={MEMBER_COLORS.map((color) => ({
+              name: `멤버 ${color}`,
+              color,
+              status: color === 1 ? "moved" : color === 3 ? "personal" : "done",
+              withPersonal: color === 2,
+              dim: false,
+            }))}
+          />
+          <MonthCell
+            day={9}
+            label="강조"
+            isToday
+            onClick={() => {}}
+            dots={MEMBER_COLORS.map((color) => ({
+              name: `멤버 ${color}`,
+              color,
+              status: color < 3 ? "done" : "empty",
+              withPersonal: false,
+              dim: color !== 1,
+            }))}
+          />
+          <MonthCell
+            day={8}
+            label="개인 이동"
+            onClick={() => {}}
+            text={{ main: "→ 수", sub: "", status: "moved", color: 1 }}
+          />
+          <MonthCell
+            day={9}
+            label="개인 대체"
+            onClick={() => {}}
+            text={{ main: "인터벌", sub: "화 숙제", status: "swapped", color: 1 }}
+          />
+          <MonthCell
+            day={10}
+            label="개인 러닝"
+            onClick={() => {}}
+            text={{ main: "개인", sub: "RPE 3", status: "personal", color: 1 }}
+          />
+          <MonthCell day={28} label="대회" isRace />
+        </div>
+      </Section>
+
+      <Section title="RecordFeed">
+        <RecordFeed
+          records={[
+            {
+              id: "demo-1",
+              name: "지혜",
+              color: 1,
+              note: "화 숙제 대체",
+              rpe: 8,
+              memo: "야근하고 수요일에 뛰었어요.",
+              photos: [],
+              comments: [
+                {
+                  id: "c1",
+                  author: { role: "coach", name: "코치" },
+                  body: "좋아요!",
+                  canDelete: false,
+                },
+              ],
+              awaiting: false,
+            },
+            {
+              id: "demo-2",
+              name: "멤버 2",
+              color: 2,
+              note: "",
+              rpe: null,
+              memo: "",
+              photos: [],
+              comments: [],
+              awaiting: false,
+              moved: { text: "수요일에 완료했어요", href: "/ui" },
+            },
+          ]}
+          onComment={() => {}}
+          onDeleteComment={() => {}}
         />
       </Section>
 

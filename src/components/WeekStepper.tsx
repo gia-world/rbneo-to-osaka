@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
 const ARROW =
@@ -14,7 +15,8 @@ export function WeekStepper({
   onNext,
   unit = "주",
 }: {
-  label: string;
+  /** 가운데 글자. 먼슬리처럼 제목으로 쓸 때는 h1을 넘긴다. */
+  label: ReactNode;
   /** 화살표를 읽어 줄 때 쓰는 단위: "이전 주", "이전 달" */
   unit?: "주" | "달";
   canPrev: boolean;
