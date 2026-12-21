@@ -49,8 +49,6 @@ export function BottomNav({
             <AppLink
               key={key}
               href={tab.href + query}
-              // 아래 탭은 데이터까지 미리 받아 둔다 (배포에서만). 누르면 바로 바뀐다.
-              prefetch
               aria-current={isActive ? "page" : undefined}
               className={cx(
                 "flex min-h-14 flex-col items-center justify-center gap-0.5 text-small",
