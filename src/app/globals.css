@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+/*
+ * 디자인 토큰. 색·글자 크기·모서리는 여기서만 정한다 (DESIGN.md 참고).
+ * `initial`로 테일윈드 기본값을 비웠기 때문에 zinc-500, text-lg 같은
+ * 클래스는 아예 동작하지 않는다 — 토큰 밖의 값이 섞이지 않게 하려는 것.
+ * `static`은 멤버색처럼 var()로만 부르는 색이 빌드에서 빠지지 않게 한다.
+ */
+@theme static {
+  --color-*: initial;
+  --color-ink: #14171f;
+  --color-sub: #5b6475;
+  --color-line: #8a94a6;
+  --color-hair: #e3e7ed;
+  --color-soft: #e6f0ff;
+  --color-white: #ffffff;
+  --color-accent: #1463ff;
+  --color-danger: #d92d20;
+  /* 카카오 로그인 버튼에만 쓴다 (카카오 디자인 가이드의 버튼 색). */
+  --color-kakao: #fee500;
+  /* 사람을 구분할 때만 쓴다. 버튼이나 상태에는 쓰지 않는다. */
+  --color-m1: #6ec6ff;
+  --color-m2: #ff9448;
+  --color-m3: #4fd69c;
+  --color-m4: #b79bff;
+  --color-m5: #ffd93b;
+  --color-m6: #ff9ad0;
+
+  --text-*: initial;
+  --text-badge: 0.8125rem;
+  --text-badge--line-height: 1.5;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+  --text-memo: 0.9375rem;
+  --text-memo--line-height: 1.45;
+  --text-body: 1rem;
+  --text-body--line-height: 1.45;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.35;
+  --text-page: 1.5rem;
+  --text-page--line-height: 1.25;
+
+  --radius-*: initial;
+  --radius-inner: 8px;
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-sheet: 20px;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --font-num: "Barlow Condensed", "Pretendard Variable", Pretendard, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.45;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* 16px보다 작으면 아이폰이 입력칸을 누를 때 화면을 확대한다. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* 공통 클래스. 두 곳 이상에서 똑같이 쓰는 조합만 둔다. */
+
+/* 날짜, 페이스, 달성률처럼 강조하는 숫자와 영문. 크기는 쓰는 곳에서 정한다. */
+@utility num {
+  font-family: var(--font-num);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+@utility field {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  resize: none;
+
+  &::placeholder {
+    color: var(--color-sub);
+  }
+}
+
+@utility field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@utility animate-sheet-up {
+  animation: sheet-up 0.25s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
