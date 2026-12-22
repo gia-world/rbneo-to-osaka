@@ -36,6 +36,7 @@ import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
 import { WeekStepper } from "@/components/WeekStepper";
 import { DAY_NAMES, weekRange } from "@/lib/weeks";
+import { REJOIN_LOGIN_HINT, REJOIN_LOGIN_LABEL } from "@/lib/join";
 import {
   DOT_STATUS_LABEL,
   type DotStatus,
@@ -436,9 +437,12 @@ export function UiGallery() {
             body="이 클래스는 멤버 6명이 모두 모였어요."
             note="코치나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요."
             action={
-              <Button full variant="kakao">
-                카카오로 시작하기
-              </Button>
+              <div className="flex flex-col gap-2">
+                <p className="text-center text-small text-sub">{REJOIN_LOGIN_HINT}</p>
+                <Button full variant="kakao">
+                  {REJOIN_LOGIN_LABEL}
+                </Button>
+              </div>
             }
           />
         </div>

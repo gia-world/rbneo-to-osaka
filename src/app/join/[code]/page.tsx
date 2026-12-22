@@ -1,7 +1,15 @@
 import { redirect } from "next/navigation";
 import { IntroScreen } from "@/components/IntroScreen";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
-import { closedInvite, inviteIntro, kakaoName, NAME_INTRO } from "@/lib/join";
+import {
+  closedInvite,
+  inviteIntro,
+  kakaoName,
+  LOGIN_FAILED_NOTE,
+  NAME_INTRO,
+  REJOIN_LOGIN_HINT,
+  REJOIN_LOGIN_LABEL,
+} from "@/lib/join";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { JoinForm } from "./JoinForm";
 
@@ -9,6 +17,8 @@ import { JoinForm } from "./JoinForm";
  * 초대 링크 (/join/{code}). 링크의 역할로 들어온다.
  * 로그인 전: 카카오로 시작하기 → 로그인 뒤 이 주소로 돌아와 이름을 확인하고 들어간다.
  * 이미 들어온 사람은 위클리로 보낸다.
+ * 링크를 쓸 수 없어도(자리 참, 링크 꺼짐, 보기 전용) 로그인 전이면 "이미 가입했다면" 로그인 버튼을 둔다.
+ * 로그인 뒤 가입한 사람이면 위클리로, 아니면 같은 안내로 돌아온다 (새 가입은 DB도 막는다).
  */
 export default async function InvitePage(props: PageProps<"/join/[code]">) {
   const { code } = await props.params;
@@ -40,6 +50,16 @@ export default async function InvitePage(props: PageProps<"/join/[code]">) {
         <IntroScreen
           brand={invite.class_name}
           {...closedInvite(invite.closed_reason, invite.role)}
+          {...(params.login === "failed" && { note: LOGIN_FAILED_NOTE })}
+          action={
+            !user && (
+              <KakaoLoginButton
+                next={`/join/${code}`}
+                label={REJOIN_LOGIN_LABEL}
+                hint={REJOIN_LOGIN_HINT}
+              />
+            )
+          }
         />
       </main>
     );
@@ -52,11 +72,7 @@ export default async function InvitePage(props: PageProps<"/join/[code]">) {
           brand={invite.class_name}
           title="훈련 인증 보드"
           body={inviteIntro(invite.role)}
-          note={
-            params.login === "failed"
-              ? "카카오 로그인을 마치지 못했어요. 다시 해 주세요."
-              : undefined
-          }
+          note={params.login === "failed" ? LOGIN_FAILED_NOTE : undefined}
           action={<KakaoLoginButton next={`/join/${code}`} />}
         />
       </main>
