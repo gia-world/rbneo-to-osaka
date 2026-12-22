@@ -7,6 +7,7 @@ import {
   longDate,
   photoFileName,
   photoViewerTitle,
+  swipeStep,
   sortComments,
 } from "./detail.ts";
 import { addDays } from "./dates.ts";
@@ -136,4 +137,13 @@ test("사진 저장 파일 이름과 크게 보기 위쪽 글자", () => {
   assert.equal(photoFileName("지혜", "2026-12-09", "record", 1), "지혜_1209_기록캡처_1.jpg");
   assert.equal(photoFileName("민수", "2027-01-05", "heart", 2), "민수_0105_상세심박_2.jpg");
   assert.equal(photoViewerTitle("지혜", "2026-12-09"), "지혜 · 12월 9일 수요일");
+});
+
+test("사진 넘기기: 40px 넘게, 세로보다 가로로 더 밀었을 때만", () => {
+  assert.equal(swipeStep(-60, 10), 1);
+  assert.equal(swipeStep(60, -20), -1);
+  assert.equal(swipeStep(30, 0), 0);
+  // 대각선: 세로가 더 길면 넘기지 않는다
+  assert.equal(swipeStep(-50, 80), 0);
+  assert.equal(swipeStep(-50, 50), 0);
 });
