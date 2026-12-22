@@ -50,7 +50,7 @@ export function MonthCell({
     body = (
       <>
         <span
-          className="w-full rounded-[6px] border-2 py-0.5 text-center text-badge leading-tight font-semibold"
+          className="w-full rounded-[6px] border py-0.5 text-center text-badge leading-tight font-semibold"
           style={{
             ...statusStyle(text.status, color),
             background: full ? `color-mix(in srgb, ${color} 38%, var(--color-white))` : undefined,
