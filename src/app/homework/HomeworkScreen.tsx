@@ -25,6 +25,7 @@ import {
   moveDay,
   parseHomeworkTable,
   registeredWeeks,
+  pastedTableText,
   repasteDays,
   weekDraft,
   withRaceDay,
@@ -257,6 +258,17 @@ function WeekEditor({
             value={pasteText}
             onChange={(e) => {
               setPasteText(e.target.value);
+              setPasteError("");
+            }}
+            onPaste={(e) => {
+              // 글자만으로 읽히면(엑셀, 구글 시트) 그대로 붙인다. 안 읽히면 함께 온 HTML 표로 읽는다(노션).
+              const text = pastedTableText(
+                e.clipboardData.getData("text/plain"),
+                e.clipboardData.getData("text/html"),
+              );
+              if (text === null) return;
+              e.preventDefault();
+              setPasteText(text);
               setPasteError("");
             }}
           />

@@ -68,6 +68,95 @@ export function splitTable(text: string): string[][] {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
+/**
+ * 클립보드 HTML 속 첫 표를 줄과 칸으로 나눈다 (노션, 엑셀, 구글 시트 모두 표를 HTML로도 넣는다).
+ * 칸 안의 <br>과 문단은 줄바꿈으로 읽는다. 표가 없으면 null.
+ */
+export function tableFromHtml(html: string): string[][] | null {
+  const table = html.match(/<table\b[\s\S]*?<\/table>/i)?.[0];
+  if (!table) return null;
+  const rows = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+    .map(([, tr]) =>
+      [...tr.matchAll(/<t([dh])\b[^>]*>([\s\S]*?)<\/t\1>/gi)].map((m) => htmlText(m[2])),
+    )
+    .filter((row) => row.some((c) => c));
+  return rows.length ? rows : null;
+}
+
+function htmlText(html: string): string {
+  const text = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\s*\n\s*/g, " ")
+    .replace(/<br\b[^>]*>/gi, "\n")
+    .replace(/<\/(?:p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/&amp;/g, "&");
+  return text
+    .split("\n")
+    .map((line) => line.replace(/[\s\u00a0]+/g, " ").trim())
+    .join("\n")
+    .trim();
+}
+
+/** 줄과 칸을 붙여넣기 칸에 보일 글로: 탭으로 칸, 칸 안 줄바꿈은 큰따옴표로 감싼다 (splitTable이 다시 읽는 모양). */
+export function tableToText(rows: readonly (readonly string[])[]): string {
+  return rows
+    .map((row) => row.map((c) => (/[\t\n"]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join("\t"))
+    .join("\n");
+}
+
+/** 마크다운 표(| 칸 | 칸 |)면 줄과 칸으로. 구분 줄(|---|)은 빼고 <br>은 줄바꿈. 아니면 null. */
+function tableFromMarkdown(text: string): string[][] | null {
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length || !lines.every((line) => line.startsWith("|"))) return null;
+  return lines
+    .filter((line) => !(/^[|\s:-]+$/.test(line) && line.includes("-")))
+    .map((line) =>
+      line
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((c) => c.replace(/<br\s*\/?>/gi, "\n").trim()),
+    );
+}
+
+const DAY_ORDER = "월화수목금토일";
+
+function dayIndexOf(cell: string): number {
+  const text = cell.trim();
+  if (!DAY_HEADER.test(text)) return -1;
+  return DAY_ORDER.indexOf(text.match(/[월화수목금토일]/)?.[0] ?? "");
+}
+
+/**
+ * 요일이 세로로 쌓인 표: 마지막 7줄의 첫 칸이 월~일 차례면 가로 한 줄로 돌린다.
+ * 그 앞에는 머리글 한 줄까지만 둘 수 있다. 첫 칸 뒤의 칸들은 줄바꿈으로 이어 한 칸이 된다.
+ */
+function fromVertical(rows: readonly string[][]): string[] | null {
+  if (rows.length < 7 || rows.length > 8) return null;
+  const body = rows.slice(-7);
+  if (!body.every((row, i) => dayIndexOf(row[0] ?? "") === i)) return null;
+  if (!body.some((row) => row.slice(1).some((c) => c.trim()))) return null;
+  return body.map((row) =>
+    row
+      .slice(1)
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .join("\n"),
+  );
+}
+
 /** 칸 하나: 첫 줄은 훈련명, 나머지 줄은 설명. */
 function dayFromCell(cell: string): DayDraft {
   const [first = "", ...rest] = cell
@@ -84,13 +173,17 @@ function dayFromCell(cell: string): DayDraft {
 
 /**
  * 숙제표 붙여넣기. 월~일 머리글 줄은 빼고, 남은 한 줄이 7칸이어야 등록한다.
+ * 마크다운 표도 읽고, 요일이 세로로 쌓인 표(각 줄 첫 칸이 월~일)는 가로로 돌려 읽는다.
  * 맞지 않으면 등록하지 않고 확인을 부탁한다.
  */
 export function parseHomeworkTable(
   text: string,
 ): { ok: true; days: DayDraft[] } | { ok: false; message: string } {
   if (!text.trim()) return { ok: false, message: "숙제표를 먼저 붙여넣어 주세요." };
-  const rows = splitTable(text).filter(
+  const table = tableFromMarkdown(text) ?? splitTable(text);
+  const vertical = fromVertical(table);
+  if (vertical) return { ok: true, days: vertical.map(dayFromCell) };
+  const rows = table.filter(
     (row) => !row.filter((c) => c.trim()).every((c) => DAY_HEADER.test(c.trim())),
   );
   if (rows.length !== 1 || rows[0].length !== 7) {
@@ -101,6 +194,16 @@ export function parseHomeworkTable(
     };
   }
   return { ok: true, days: rows[0].map(dayFromCell) };
+}
+
+/**
+ * 붙여넣을 때: 글자만으로 숙제표가 읽히면 null(그대로 붙인다).
+ * 안 읽히고 HTML 표가 함께 왔으면 그 표를 붙여넣기 칸에 넣을 글로 바꿔 준다.
+ */
+export function pastedTableText(plain: string, html: string): string | null {
+  if (parseHomeworkTable(plain).ok) return null;
+  const table = html ? tableFromHtml(html) : null;
+  return table ? tableToText(table) : null;
 }
 
 /** 직접 입력을 시작할 때: 7일 모두 빈 필수 숙제. */

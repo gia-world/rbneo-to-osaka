@@ -14,7 +14,9 @@ import {
   kindChangesWithRecords,
   moveDay,
   parseHomeworkTable,
+  pastedTableText,
   splitTable,
+  tableFromHtml,
   weekDraft,
 } from "./homework-admin.ts";
 import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_WEEKS } from "./sample.ts";
@@ -217,4 +219,90 @@ test("표 다시 붙여넣기: 요일마다 원래 숙제 id를 이어받고 대
   );
   assert.equal(days[0].title, "a");
   assert.deepEqual(days[6], current[6]);
+});
+
+const titles = (text: string) => {
+  const r = parseHomeworkTable(text);
+  return r.ok
+    ? r.days.map((d) => (d.description ? `${d.title}/${d.description}` : d.title))
+    : r.message;
+};
+const WEEK = [
+  "휴식",
+  "2,000m × 4/A조 4:45/km",
+  "휴식 또는 8km",
+  "Zone 2 15km",
+  "조깅 6km",
+  "남산 4회전/27.2km",
+  "휴식",
+];
+
+test("노션 표(HTML): 칸 안 줄바꿈까지 읽고, 머리글 줄은 뺀다", () => {
+  const html =
+    '<meta charset="utf-8"><table><tbody>' +
+    "<tr><td>월</td><td>화</td><td>수</td><td>목</td><td>금</td><td>토</td><td>일</td></tr>" +
+    "<tr><td>휴식</td><td>2,000m &times; 4<br>A조 4:45/km</td><td>휴식 또는 8km</td>" +
+    "<td><p>Zone 2 15km</p></td><td>조깅 6km</td><td>남산 4회전<br/>27.2km</td><td>휴식</td></tr>" +
+    "</tbody></table>";
+  // 노션은 글자로는 칸 안 줄바꿈을 따옴표 없이 넣어서 글자만으로는 안 읽힌다.
+  const plain =
+    "월\t화\t수\t목\t금\t토\t일\n휴식\t2,000m × 4\nA조 4:45/km\t휴식 또는 8km\tZone 2 15km\t조깅 6km\t남산 4회전\n27.2km\t휴식";
+  const text = pastedTableText(plain, html.replace("&times;", "×"));
+  assert.ok(text);
+  assert.deepEqual(titles(text), WEEK);
+});
+
+test("엑셀·구글 시트: 글자만으로 읽히면 HTML은 쓰지 않고 그대로 붙인다", () => {
+  const plain =
+    '휴식\t"2,000m × 4\nA조 4:45/km"\t휴식 또는 8km\tZone 2 15km\t조깅 6km\t"남산 4회전\n27.2km"\t휴식';
+  assert.equal(pastedTableText(plain, "<table><tr><td>x</td></tr></table>"), null);
+  assert.deepEqual(titles(plain), WEEK);
+  // HTML 표가 없으면 아무것도 바꾸지 않는다.
+  assert.equal(pastedTableText("a\nb", "<p>a</p>"), null);
+});
+
+test("엑셀 HTML: 칸 속성, 같은 칸 줄바꿈 <br style>, 글자 엔티티", () => {
+  const rows = tableFromHtml(
+    "<html><body><!--StartFragment--><table border=0>\n<col width=72>\n" +
+      "<tr height=40>\n  <td class=xl65 width=72>Zone 2<br style='mso-data-placement:same-cell;'>135~145bpm</td>\n" +
+      "  <td>A&amp;B &lt;5:00&gt;&nbsp;km</td>\n</tr>\n</table><!--EndFragment--></body></html>",
+  );
+  assert.deepEqual(rows, [["Zone 2\n135~145bpm", "A&B <5:00> km"]]);
+  assert.equal(tableFromHtml("<p>표 아님</p>"), null);
+});
+
+test("마크다운 표: 구분 줄은 빼고 <br>은 줄바꿈", () => {
+  const md = [
+    "| 월 | 화 | 수 | 목 | 금 | 토 | 일 |",
+    "|---|:---:|---|---|---|---|---|",
+    "| 휴식 | 2,000m × 4<br>A조 4:45/km | 휴식 또는 8km | Zone 2 15km | 조깅 6km | 남산 4회전<br/>27.2km | 휴식 |",
+  ].join("\n");
+  assert.deepEqual(titles(md), WEEK);
+});
+
+test("요일이 세로인 표: 첫 칸이 월~일이면 가로로 돌려 읽는다", () => {
+  const vertical = [
+    "요일\t훈련\t설명",
+    "월\t휴식\t",
+    "화\t2,000m × 4\tA조 4:45/km",
+    "수\t휴식 또는 8km",
+    "목\tZone 2 15km",
+    "금\t조깅 6km",
+    "토\t남산 4회전\t27.2km",
+    "일\t",
+  ].join("\n");
+  assert.deepEqual(titles(vertical), WEEK);
+  // 머리글 없이, 날짜가 붙은 요일도
+  const dated = vertical
+    .split("\n")
+    .slice(1)
+    .map((l, i) => l.replace(/^./, `12/${7 + i} (${"월화수목금토일"[i]})`));
+  assert.deepEqual(titles(dated.join("\n")), WEEK);
+});
+
+test("숙제만 세로 7줄이거나 요일 차례가 틀리면 등록하지 않는다", () => {
+  const onlyHomework = "휴식\n2,000m × 4\n휴식 또는 8km\nZone 2 15km\n조깅 6km\n남산 4회전\n휴식";
+  assert.match(String(titles(onlyHomework)), /지금은 7줄이에요/);
+  const wrongOrder = "화\ta\n월\tb\n수\tc\n목\td\n금\te\n토\tf\n일\tg";
+  assert.match(String(titles(wrongOrder)), /지금은 7줄이에요/);
 });
