@@ -5,10 +5,10 @@ import { Button } from "@/components/Button";
 import { Input } from "@/components/Field";
 import { ErrorText } from "@/components/Message";
 import { isValidName, NAME_RULE } from "@/lib/join";
-import { joinClass } from "./actions";
+import { joinApproved } from "./actions";
 
-/** 카카오 로그인 뒤 이름 확인. 카카오 이름이 규칙에 맞으면 미리 채워 둔다. */
-export function JoinForm({ code, defaultName }: { code: string; defaultName: string }) {
+/** 승인 뒤 이름 확인. 카카오 이름이 규칙에 맞으면 미리 채워 둔다. */
+export function JoinForm({ defaultName }: { defaultName: string }) {
   const [name, setName] = useState(defaultName);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -16,7 +16,7 @@ export function JoinForm({ code, defaultName }: { code: string; defaultName: str
   function submit() {
     if (!isValidName(name.trim())) return setError(NAME_RULE);
     startTransition(async () => {
-      setError(await joinClass(code, name));
+      setError(await joinApproved(name));
     });
   }
 

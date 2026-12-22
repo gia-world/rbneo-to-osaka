@@ -78,14 +78,14 @@ export function LinkButton({
   tone = "accent",
   className,
   ...props
-}: { tone?: "accent" | "danger" } & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: { tone?: "accent" | "danger" | "sub" } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       {...props}
       className={cx(
         "min-h-11 px-1 text-small font-semibold",
-        tone === "danger" ? "text-danger" : "text-accent",
+        tone === "danger" ? "text-danger" : tone === "sub" ? "text-sub" : "text-accent",
         className,
       )}
     />

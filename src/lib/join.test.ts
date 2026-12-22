@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closedInvite, inviteIntro, isValidName, kakaoName } from "./join.ts";
+import {
+  closedInvite,
+  inviteIntro,
+  isValidName,
+  joinStep,
+  kakaoAccountNote,
+  kakaoName,
+} from "./join.ts";
 
 test("이름은 한글 2~4글자, 띄어쓰기 없이", () => {
   assert.equal(isValidName("지혜"), true);
@@ -35,4 +42,20 @@ test("초대 첫 화면 문구는 역할에 맞게: 멤버는 인증, 코치·�
     "코치로 초대받았어요. 오사카 마라톤까지 함께 훈련과 숙제를 확인하고 코멘트를 남겨요.",
   );
   assert.match(inviteIntro("staff"), /^스탭으로 초대받았어요.*코멘트를 남겨요\.$/);
+});
+
+test("가입 단계: 로그인 전 → 로그인, 들어온 사람 → 위클리, 승인됨 → 이름, 아니면 승인 대기", () => {
+  assert.equal(joinStep({ signedIn: false, role: null, approval: null }), "login");
+  assert.equal(joinStep({ signedIn: true, role: "member", approval: null }), "week");
+  assert.equal(joinStep({ signedIn: true, role: "staff", approval: "staff" }), "week");
+  assert.equal(joinStep({ signedIn: true, role: null, approval: "staff" }), "name");
+  assert.equal(joinStep({ signedIn: true, role: null, approval: null }), "wait");
+});
+
+test("승인 대기 화면의 카카오 계정 안내는 받침에 맞게", () => {
+  assert.equal(kakaoAccountNote({ name: "김러너" }), "카카오 계정 김러너로 로그인했어요.");
+  assert.equal(kakaoAccountNote({ name: "김민준" }), "카카오 계정 김민준으로 로그인했어요.");
+  assert.equal(kakaoAccountNote({ name: "이슬" }), "카카오 계정 이슬로 로그인했어요.");
+  assert.equal(kakaoAccountNote({ full_name: "Runner" }), "카카오 계정 Runner로 로그인했어요.");
+  assert.equal(kakaoAccountNote(undefined), "카카오 계정으로 로그인했어요.");
 });
