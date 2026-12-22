@@ -213,7 +213,7 @@ export function MonthScreen({
           ))}
         </ul>
       )}
-      <p className="text-small text-sub">달성률은 이번 달 기준이에요.</p>
+      <p className="text-small text-sub">달성률은 오늘까지 나간 숙제로 계산해요.</p>
     </PageShell>
   );
 }
