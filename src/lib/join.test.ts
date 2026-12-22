@@ -20,8 +20,8 @@ test("카카오 이름이 규칙에 맞을 때만 미리 채운다", () => {
 
 test("막힌 초대 링크 안내", () => {
   assert.equal(closedInvite("full", "member").title, "멤버 자리가 다 찼어요");
-  assert.equal(closedInvite("full", "coach").title, "코치 자리가 이미 채워졌어요");
-  assert.equal(closedInvite("full", "coach").body, "링크를 보내 준 분에게 알려 주세요.");
+  assert.equal(closedInvite("full", "coach").title, "이미 코치님이 가입한 링크예요");
+  assert.match(closedInvite("full", "coach").body, /^코치 링크는 한 번만 쓸 수 있어요/);
   assert.equal(closedInvite("inactive", "staff").title, "이 초대 링크는 더 이상 쓸 수 없어요");
 });
 

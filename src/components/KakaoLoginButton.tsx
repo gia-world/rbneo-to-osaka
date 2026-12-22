@@ -5,8 +5,20 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "./Button";
 import { ErrorText } from "./Message";
 
-/** 카카오로 로그인하고 next(초대 링크)로 돌아온다. */
-export function KakaoLoginButton({ next }: { next: string }) {
+/**
+ * 카카오로 로그인하고 next로 돌아온다.
+ * 처음 가입은 "카카오로 시작하기", 이미 가입한 사람이 다시 들어올 때는 label로 문구를 바꾼다.
+ */
+export function KakaoLoginButton({
+  next,
+  label = "카카오로 시작하기",
+  hint,
+}: {
+  next: string;
+  label?: string;
+  /** 버튼 위 가운데 작은 안내 ("이미 가입했다면 로그인만 하면 돼요") */
+  hint?: string;
+}) {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,8 +41,9 @@ export function KakaoLoginButton({ next }: { next: string }) {
   return (
     <div className="flex flex-col gap-2">
       {error && <ErrorText>{error}</ErrorText>}
+      {hint && <p className="text-center text-small text-sub">{hint}</p>}
       <Button full variant="kakao" onClick={start} disabled={isPending}>
-        카카오로 시작하기
+        {label}
       </Button>
     </div>
   );

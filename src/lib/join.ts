@@ -45,8 +45,8 @@ export function closedInvite(
             note: "코치나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요.",
           }
         : {
-            title: "코치 자리가 이미 채워졌어요",
-            body: "링크를 보내 준 분에게 알려 주세요.",
+            title: "이미 코치님이 가입한 링크예요",
+            body: "코치 링크는 한 번만 쓸 수 있어요. 다시 가입해야 한다면 링크를 보내 준 분에게 새 링크를 요청해 주세요.",
             note: "멤버나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요.",
           };
     case "app_closed":
@@ -57,7 +57,19 @@ export function closedInvite(
     default:
       return {
         title: "이 초대 링크는 더 이상 쓸 수 없어요",
-        body: "링크를 보내 준 분에게 새 링크를 받아 주세요.",
+        body: "링크가 꺼졌어요. 새로 가입해야 한다면 링크를 보내 준 분에게 새 링크를 요청해 주세요.",
       };
   }
 }
+
+/** 초대 링크를 쓸 수 없을 때도, 이미 가입한 사람은 이 버튼으로 다시 로그인해 들어온다. */
+export const REJOIN_LOGIN_LABEL = "카카오로 로그인";
+export const REJOIN_LOGIN_HINT = "이미 가입했다면 로그인만 하면 돼요";
+
+/** 초대 링크 없이 들어온 화면 */
+export const NO_LINK_SCREEN = {
+  title: "초대 링크로 들어와 주세요",
+  body: "훈련 인증 보드는 초대받은 사람만 가입할 수 있어요. 받은 초대 링크를 눌러 주세요.",
+};
+
+export const LOGIN_FAILED_NOTE = "카카오 로그인을 마치지 못했어요. 다시 해 주세요.";
