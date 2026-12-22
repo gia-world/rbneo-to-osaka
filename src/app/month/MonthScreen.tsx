@@ -128,7 +128,6 @@ export function MonthScreen({
               </b>
             </p>
           )}
-          <p className="text-small text-sub">개인 러닝 {data.personalRuns}회</p>
         </div>
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-1.5 gap-y-1">
           {data.members.map(({ user: m, rate }) => (

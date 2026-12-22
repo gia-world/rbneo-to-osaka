@@ -83,7 +83,7 @@ export function dayMark(
       homework: byId.get(submission.homeworkId!),
     };
   }
-  // 12월 6일 첫 훈련은 숙제 완료로 보인다 (달성률·개인 러닝 횟수에는 넣지 않는다).
+  // 12월 6일 첫 훈련은 개인 러닝이 아니라 숙제 완료로 보인다.
   const first = personal.find(isFirstTraining);
   if (first) return { status: "done", withPersonal: false, submission: first };
   if (personal.length) {
@@ -133,19 +133,6 @@ export function monthAchievement(
 ): Achievement {
   const inMonth = withFirstTraining(homework).filter((h) => h.date.startsWith(month));
   return achievement(user, inMonth, submissions, today, startWeek);
-}
-
-/** 그 달에 뛴 개인 러닝 횟수. userId가 없으면 멤버 전체. 첫 훈련 날 기록은 세지 않는다. */
-export function personalRuns(
-  month: string,
-  submissions: readonly Submission[],
-  users: readonly User[],
-  userId?: string,
-): number {
-  const ids = new Set(userId ? [userId] : members(users).map((m) => m.id));
-  return submissions.filter(
-    (s) => !s.homeworkId && !isFirstTraining(s) && ids.has(s.userId) && s.runDate.startsWith(month),
-  ).length;
 }
 
 /** 이 칸을 누를 수 있는지: 기록이 있거나 그날 숙제가 있으면. */
@@ -269,7 +256,7 @@ export type MonthCellView = {
 };
 
 /**
- * 먼슬리 한 달 화면. who가 없으면 전체 보기 (팀 달성률, 멤버 전체 개인 러닝).
+ * 먼슬리 한 달 화면. who가 없으면 전체 보기 (팀 달성률).
  * 달력 칸은 월요일부터 7칸씩이고 그 달이 아닌 칸은 null.
  */
 export function monthView({
@@ -292,7 +279,6 @@ export function monthView({
   rate: number | null;
   /** 개인 보기에서만: 그 멤버의 전체 누적 달성률 (모든 달) */
   cumulativeRate: number | null;
-  personalRuns: number;
   members: { user: User; rate: number | null }[];
   cells: (MonthCellView | null)[];
 } {
@@ -348,7 +334,6 @@ export function monthView({
     cumulativeRate: person
       ? percent(achievement(person, withFirstTraining(homework), submissions, today, startWeek))
       : null,
-    personalRuns: personalRuns(month, submissions, users, who ?? undefined),
     members: rates.map(({ user, score }) => ({ user, rate: percent(score) })),
     cells,
   };

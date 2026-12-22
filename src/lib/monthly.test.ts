@@ -13,7 +13,6 @@ import {
   monthView,
   MONTHS,
   movedText,
-  personalRuns,
   runLabel,
 } from "./monthly.ts";
 import { SAMPLE_COMMENTS, SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS, SAMPLE_USERS } from "./sample.ts";
@@ -71,15 +70,6 @@ test("그 달 달성률은 그 달 숙제만 센다", () => {
   assert.ok(monthAchievement("u1", "2026-12", H, S, "2026-12-08", 1).due < dec.due);
   // 시작 주차가 3주차면 그 전 숙제와 첫 훈련은 넣지 않는다.
   assert.deepEqual(monthAchievement("u1", "2026-12", H, S, "2026-12-12", 3), { done: 0, due: 0 });
-});
-
-test("개인 러닝 횟수", () => {
-  assert.equal(personalRuns("2026-12", S, SAMPLE_USERS), 3);
-  assert.equal(personalRuns("2026-12", S, SAMPLE_USERS, "u1"), 1);
-  assert.equal(personalRuns("2027-01", S, SAMPLE_USERS), 0);
-  // 12월 6일 첫 훈련 기록은 개인 러닝 횟수에 넣지 않는다.
-  const first = { ...sub("s7"), userId: "u1", runDate: "2026-12-06" };
-  assert.equal(personalRuns("2026-12", [...S, first], SAMPLE_USERS, "u1"), 1);
 });
 
 test("숙제나 기록이 있는 날만 열린다", () => {
@@ -151,7 +141,6 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
   const all = monthView({ ...base, month: "2026-12", who: null });
   assert.equal(all.cells.length % 7, 0);
   assert.equal(all.cells[0], null); // 12월 1일은 화요일
-  assert.equal(all.personalRuns, 3);
   assert.equal(all.members.length, 6);
   const nine = all.cells.find((c) => c?.date === "2026-12-09")!;
   assert.match(nine.label, /^12월 9일, 지혜 대체 완료/);
@@ -162,7 +151,6 @@ test("한 달 화면: 개인 보기는 그 멤버만 세고, 대회 칸을 표�
   assert.equal(one.rate, 60);
   // 먼슬리 달성률은 달성률 시작 주차(3주차) 설정과 상관없이 그 달 숙제 전체로 센다.
   assert.equal(monthView({ ...base, month: "2026-12", who: "u1", startWeek: 3 }).rate, 60);
-  assert.equal(one.personalRuns, 1);
   assert.deepEqual(one.cells.find((c) => c?.date === "2026-12-08")!.text, {
     main: "→ 수",
     sub: "",
@@ -206,7 +194,7 @@ test('12월 6일 개인 러닝은 "첫 훈련"으로 보인다', () => {
     markText({ status: "personal", withPersonal: false, submission: first })?.main,
     "첫 훈련",
   );
-  // 먼슬리에서는 숙제 완료로 보인다 (달성률과 개인 러닝 횟수에는 넣지 않는다).
+  // 먼슬리에서는 개인 러닝이 아니라 숙제 완료로 보인다.
   const firstMark = dayMark(first.userId, "2026-12-06", H, [first]);
   assert.equal(firstMark.status, "done");
   assert.equal(markText(firstMark)?.main, "첫 훈련");
