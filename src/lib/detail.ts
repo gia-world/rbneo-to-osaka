@@ -196,3 +196,12 @@ export function homeworkSubtitle(homework: Homework): string {
     ? "기록과 코멘트는 남길 수 있고, 달성률에는 넣지 않아요."
     : homework.description;
 }
+
+/**
+ * 사진 크게 보기에서 손가락을 뗀 뒤: 1이면 다음, -1이면 이전, 0이면 넘기지 않는다.
+ * 40px 넘게 밀었고 세로보다 가로로 더 밀었을 때만 넘긴다 (대각선은 가로가 더 길면 넘긴다).
+ */
+export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) <= 40 || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}

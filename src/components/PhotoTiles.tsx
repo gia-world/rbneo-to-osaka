@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Photo, PhotoKind } from "@/lib/types";
 import { openWithoutFocusRing } from "./BottomSheet";
 import { CloseButton } from "./Button";
-import { photoFileName, photoViewerTitle } from "@/lib/detail";
+import { photoFileName, photoViewerTitle, swipeStep } from "@/lib/detail";
 import { Icon } from "./Icon";
 import { Toast } from "./Message";
 
@@ -106,7 +106,7 @@ function PhotoViewer({
   const ref = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(start);
   const [toast, setToast] = useState<string | null>(null);
-  const touchX = useRef<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const go = (delta: number) =>
     setIndex((i) => Math.min(photos.length - 1, Math.max(0, i + delta)));
   const photo = photos[index];
@@ -115,7 +115,14 @@ function PhotoViewer({
   useEffect(() => {
     const dialog = ref.current;
     if (dialog) openWithoutFocusRing(dialog);
-    return () => dialog?.close();
+    // 열려 있는 동안 뒤 화면이 스크롤되지 않게 막는다 (아이폰에서 대각선으로 밀면 화면이 흔들렸다).
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = before;
+      dialog?.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -137,7 +144,8 @@ function PhotoViewer({
         if (e.key === "ArrowLeft") go(-1);
         if (e.key === "ArrowRight") go(1);
       }}
-      className="mx-auto my-0 h-dvh max-h-none w-full max-w-md bg-ink text-white backdrop:bg-ink"
+      // 창 안에서는 세로로 끌리지 않고(touch-action: pan-x) 고무줄처럼 튕기지도 않는다. 두 손가락 확대는 된다.
+      className="mx-auto my-0 h-dvh max-h-none w-full max-w-md touch-pan-x touch-pinch-zoom overflow-hidden overscroll-none bg-ink text-white backdrop:bg-ink"
     >
       <div className="flex h-full flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(16px,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between gap-2">
@@ -160,12 +168,17 @@ function PhotoViewer({
         <img
           src={photo.url}
           alt={`${owner} ${LABEL[photo.kind]} ${photo.n}`}
-          onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+          onTouchStart={(e) =>
+            (touchStart.current =
+              e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)
+          }
           onTouchEnd={(e) => {
-            if (touchX.current === null) return;
-            const dx = e.changedTouches[0].clientX - touchX.current;
-            if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-            touchX.current = null;
+            const from = touchStart.current;
+            touchStart.current = null;
+            if (!from) return;
+            const { clientX, clientY } = e.changedTouches[0];
+            const step = swipeStep(clientX - from.x, clientY - from.y);
+            if (step) go(step);
           }}
           className="mt-2 min-h-0 flex-1 rounded-inner bg-white object-contain"
         />
