@@ -24,7 +24,7 @@ export function MemberRate({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className="min-h-11 rounded-inner border-2 px-2 py-1 text-left"
+      className="min-h-11 rounded-inner border px-2 py-1 text-left"
       style={{ borderColor: selected ? `var(--color-m${color})` : "transparent" }}
     >
       <span className="flex items-baseline justify-between gap-1">
