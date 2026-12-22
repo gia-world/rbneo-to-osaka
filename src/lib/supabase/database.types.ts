@@ -317,6 +317,10 @@ export type Database = {
         Args: { p_code: string; p_name: string };
         Returns: Database["public"]["Enums"]["app_role"];
       };
+      join_approved: {
+        Args: { p_name: string };
+        Returns: Database["public"]["Enums"]["app_role"];
+      };
       kst_today: { Args: Record<PropertyKey, never>; Returns: string };
       mark_coach_comments_seen: {
         Args: { p_submission_id: string };
@@ -325,6 +329,10 @@ export type Database = {
       mark_seen_by_coach: {
         Args: { p_submission_ids: string[] };
         Returns: undefined;
+      };
+      my_approval: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database["public"]["Enums"]["app_role"];
       };
       my_role: {
         Args: Record<PropertyKey, never>;

@@ -7,6 +7,7 @@ const MESSAGES: Record<string, string> = {
   invalid_invite: "초대 링크가 바뀌었어요. 새 링크를 받아 주세요.",
   class_full: "자리가 다 찼어요. 링크를 보내 준 분에게 알려 주세요.",
   invalid_name: "이름을 한글 2~4글자로 적어 주세요",
+  not_approved: "아직 승인 전이에요. 조금 뒤에 다시 확인해 주세요.",
   left_member: "다시 들어오려면 지혜님에게 알려 주세요.",
   app_closed: "훈련이 끝나서 지금은 볼 수만 있어요.",
   record_photo_required: "기록 캡처를 1장 이상 올려 주세요.",

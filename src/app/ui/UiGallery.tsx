@@ -15,6 +15,7 @@ import { DayEditor } from "@/components/DayEditor";
 import { Input, Textarea } from "@/components/Field";
 import { KindBadge } from "@/components/KindBadge";
 import { IntroScreen } from "@/components/IntroScreen";
+import { KakaoLoginButton, SwitchKakaoAccountButton } from "@/components/KakaoLoginButton";
 import { MemberLegend } from "@/components/MemberLegend";
 import { MemberRate } from "@/components/MemberRate";
 import { MonthCell } from "@/components/MonthCell";
@@ -36,7 +37,14 @@ import { StatusDot } from "@/components/StatusDot";
 import { WeekPicker } from "@/components/WeekPicker";
 import { WeekStepper } from "@/components/WeekStepper";
 import { DAY_NAMES, weekRange } from "@/lib/weeks";
-import { REJOIN_LOGIN_HINT, REJOIN_LOGIN_LABEL } from "@/lib/join";
+import {
+  LOGIN_FOOTNOTE,
+  LOGIN_LABEL,
+  LOGIN_SCREEN,
+  RECHECK_LABEL,
+  SWITCH_ACCOUNT_LABEL,
+  WAIT_SCREEN,
+} from "@/lib/join";
 import {
   DOT_STATUS_LABEL,
   type DotStatus,
@@ -430,18 +438,21 @@ export function UiGallery() {
         </div>
       </Section>
 
-      <Section title="IntroScreen">
+      <Section title="IntroScreen · KakaoLoginButton">
         <div className="flex h-96 overflow-hidden rounded-card border border-hair">
           <IntroScreen
-            title="멤버 자리가 다 찼어요"
-            body="이 클래스는 멤버 6명이 모두 모였어요."
-            note="코치나 스탭으로 초대받았다면, 받은 링크가 맞는지 확인해 주세요."
+            {...LOGIN_SCREEN}
+            action={<KakaoLoginButton next="/ui" label={LOGIN_LABEL} footnote={LOGIN_FOOTNOTE} />}
+          />
+        </div>
+        <div className="flex h-[32rem] overflow-hidden rounded-card border border-hair">
+          <IntroScreen
+            {...WAIT_SCREEN}
+            note="카카오 계정 김러너로 로그인했어요."
             action={
-              <div className="flex flex-col gap-2">
-                <p className="text-center text-small text-sub">{REJOIN_LOGIN_HINT}</p>
-                <Button full variant="kakao">
-                  {REJOIN_LOGIN_LABEL}
-                </Button>
+              <div className="flex flex-col items-center gap-1">
+                <Button full>{RECHECK_LABEL}</Button>
+                <SwitchKakaoAccountButton next="/ui" label={SWITCH_ACCOUNT_LABEL} />
               </div>
             }
           />

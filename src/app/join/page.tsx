@@ -2,37 +2,67 @@ import { redirect } from "next/navigation";
 import { IntroScreen } from "@/components/IntroScreen";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import {
+  joinStep,
+  kakaoAccountNote,
+  kakaoName,
   LOGIN_FAILED_NOTE,
-  NO_LINK_SCREEN,
-  REJOIN_LOGIN_HINT,
-  REJOIN_LOGIN_LABEL,
+  LOGIN_FOOTNOTE,
+  LOGIN_LABEL,
+  LOGIN_SCREEN,
+  NAME_INTRO,
+  WAIT_SCREEN,
 } from "@/lib/join";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
+import { JoinForm } from "./JoinForm";
+import { WaitActions } from "./WaitActions";
 
 /**
- * 초대 링크 없이 들어온 사람 (로그인 전이거나, 로그인했지만 아직 클래스에 없는 사람).
- * 클래스 내용은 초대 링크로 이름까지 확인한 사람만 볼 수 있다.
- * 로그인 전이면 이미 가입한 사람이 다시 들어올 로그인 버튼을 둔다 (가입하지 않았으면 이 화면으로 돌아온다).
+ * 들어오는 곳 하나 (초대 링크 대신 관리자 승인).
+ * - 로그인 전: 카카오 로그인
+ * - 이미 들어온 사람: 위클리 (멤버가 색을 아직 안 골랐으면 위클리가 색 고르기로 보낸다)
+ * - 승인됐지만 아직 프로필이 없음: 이름 확인 → 들어간다
+ * - 승인 전: 승인 대기 (데이터는 RLS가 막는다)
  */
-export default async function JoinNoticePage(props: PageProps<"/join">) {
+export default async function JoinPage(props: PageProps<"/join">) {
   const params = await props.searchParams;
   const user = process.env.NEXT_PUBLIC_SUPABASE_URL ? await getAuthUser() : null;
+  let role = null;
+  let approval = null;
   if (user) {
     const supabase = await createClient();
-    const { data: role } = await supabase.rpc("my_role");
-    if (role) redirect("/week");
+    const [roleResult, approvalResult] = await Promise.all([
+      supabase.rpc("my_role"),
+      supabase.rpc("my_approval"),
+    ]);
+    role = roleResult.data;
+    approval = approvalResult.data;
   }
+  const step = joinStep({ signedIn: !!user, role, approval });
+  if (step === "week") redirect("/week");
+
   return (
     <main className="flex flex-1 flex-col">
-      <IntroScreen
-        {...NO_LINK_SCREEN}
-        note={params.login === "failed" ? LOGIN_FAILED_NOTE : undefined}
-        action={
-          !user && (
-            <KakaoLoginButton next="/join" label={REJOIN_LOGIN_LABEL} hint={REJOIN_LOGIN_HINT} />
-          )
-        }
-      />
+      {step === "login" && (
+        <IntroScreen
+          {...LOGIN_SCREEN}
+          note={params.login === "failed" ? LOGIN_FAILED_NOTE : undefined}
+          action={<KakaoLoginButton next="/join" label={LOGIN_LABEL} footnote={LOGIN_FOOTNOTE} />}
+        />
+      )}
+      {step === "wait" && (
+        <IntroScreen
+          {...WAIT_SCREEN}
+          note={kakaoAccountNote(user?.user_metadata)}
+          action={<WaitActions />}
+        />
+      )}
+      {step === "name" && (
+        <IntroScreen
+          title="이름을 확인해 주세요"
+          body={NAME_INTRO}
+          action={<JoinForm defaultName={kakaoName(user?.user_metadata)} />}
+        />
+      )}
     </main>
   );
 }
