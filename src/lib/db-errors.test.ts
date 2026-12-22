@@ -24,6 +24,24 @@ test("같은 숙제를 두 번 올리면 내 기록에서 고치라고 알려준
   );
 });
 
+test("12월 6일 첫 훈련: 두 번 올리거나 숙제에 연결하면 알려준다", () => {
+  assert.match(
+    errorMessage({
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "submissions_one_first_training"',
+    }),
+    /첫 훈련은 이미 올렸어요/,
+  );
+  assert.match(
+    errorMessage({
+      code: "23514",
+      message:
+        'new row for relation "submissions" violates check constraint "submissions_first_training_no_homework"',
+    }),
+    /첫 훈련으로만/,
+  );
+});
+
 test("모르는 오류는 다시 해 달라고 한다", () => {
   assert.equal(errorMessage({ message: "fetch failed" }), UNKNOWN_ERROR);
   assert.equal(errorMessage(null), UNKNOWN_ERROR);

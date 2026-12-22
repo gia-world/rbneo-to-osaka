@@ -1,6 +1,11 @@
 import { dayName, dayOfMonth } from "./dates.ts";
-import { isSaturdayTraining, shortTitle } from "./homework.ts";
-import type { Homework, Submission } from "./types.ts";
+import {
+  FIRST_TRAINING_DATE,
+  isFirstTraining,
+  isSaturdayTraining,
+  shortTitle,
+} from "./homework.ts";
+import type { Homework, Submission, User } from "./types.ts";
 import { linkTo } from "./viewer.ts";
 import { TOTAL_WEEKS, dateOf, weekOf } from "./weeks.ts";
 
@@ -27,6 +32,23 @@ export function recordedDates(
 
 /** 기록할 수 있는 첫날: 훈련이 시작된 1주차 월요일 (2026-12-07). */
 export const RECORD_FIRST_DATE = dateOf(1, 0);
+
+/**
+ * 이 사람이 기록 올리기에서 고를 수 있는 첫날.
+ * 1주차부터 함께한 멤버가 12월 6일 첫 훈련을 아직 올리지 않았으면 12월 6일(첫 훈련 숙제가 그 사람에게 나갔다).
+ * 이미 올렸거나 나중에 들어온 멤버는 12월 7일. 고치는 기록 자신은 빼고 본다.
+ */
+export function recordFirstDate(
+  user: Pick<User, "id" | "startWeek">,
+  submissions: readonly Pick<Submission, "id" | "userId" | "homeworkId" | "runDate">[],
+  editingId: string | null = null,
+): string {
+  if (user.startWeek !== 1) return RECORD_FIRST_DATE;
+  const done = submissions.some(
+    (s) => s.userId === user.id && s.id !== editingId && isFirstTraining(s),
+  );
+  return done ? RECORD_FIRST_DATE : FIRST_TRAINING_DATE;
+}
 
 /** 사진 칸 하나에 올릴 수 있는 장수 */
 export const PHOTO_LIMIT = 5;
@@ -195,8 +217,13 @@ export function checkRecord({
 }
 
 /** 올리거나 고친 뒤 잠깐 보이는 안내. */
-export function recordToast(homework: Homework | null, editing = false): string {
+export function recordToast(
+  homework: Homework | null,
+  editing = false,
+  firstTraining = false,
+): string {
   if (editing) return "기록을 수정했어요";
+  if (firstTraining) return "첫 훈련을 기록했어요";
   if (!homework) return "숙제 외 러닝을 기록했어요";
   if (homework.kind === "race") return "대회 기록을 올렸어요";
   return `${isSaturdayTraining(homework) ? "훈련" : "숙제"} 완료! 칸을 채웠어요`;

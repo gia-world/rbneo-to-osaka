@@ -27,6 +27,10 @@ const MESSAGES: Record<string, string> = {
 /** 같은 숙제를 두 번 올렸을 때 (submissions_one_per_homework) */
 const DUPLICATE = "이미 올린 숙제예요. 내 기록에서 고쳐 주세요.";
 
+/** 12월 6일 첫 훈련을 두 번 올리거나 숙제에 연결하려 할 때 */
+const FIRST_TRAINING_DONE = "첫 훈련은 이미 올렸어요. 내 기록에서 고쳐 주세요.";
+const FIRST_TRAINING_NO_HOMEWORK = "12월 6일 기록은 첫 훈련으로만 올릴 수 있어요.";
+
 export const UNKNOWN_ERROR = "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.";
 
 /** Supabase 오류(PostgrestError, StorageError, Error)나 코드 문자열을 화면 문구로 */
@@ -42,6 +46,12 @@ export function errorMessage(error: unknown): string {
       ? String((error as { code: unknown }).code)
       : "";
   if (code === "23505" && text.includes("submissions_one_per_homework")) return DUPLICATE;
+  if (code === "23505" && text.includes("submissions_one_first_training")) {
+    return FIRST_TRAINING_DONE;
+  }
+  if (code === "23514" && text.includes("submissions_first_training_no_homework")) {
+    return FIRST_TRAINING_NO_HOMEWORK;
+  }
   return MESSAGES[text.trim()] ?? UNKNOWN_ERROR;
 }
 
