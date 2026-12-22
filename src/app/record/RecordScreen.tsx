@@ -17,11 +17,11 @@ import { PhotoGroup } from "@/components/PhotoGroup";
 import { RpePicker } from "@/components/RpePicker";
 import { isDateString } from "@/lib/dates";
 import { longDate } from "@/lib/detail";
-import { isFirstTraining } from "@/lib/homework";
+import { FIRST_TRAINING_DATE, isFirstTraining } from "@/lib/homework";
 import {
   NOT_HOMEWORK,
   PHOTO_LIMIT,
-  RECORD_FIRST_DATE,
+  recordFirstDate,
   checkRecord,
   defaultHomeworkId,
   homeworkChoices,
@@ -130,6 +130,8 @@ function RecordForm({
   );
   const [isSaving, setIsSaving] = useState(false);
   const editingId = editing?.id ?? null;
+  // 12월 6일 첫 훈련을 아직 올리지 않은 1주차 멤버는 12월 6일부터 고른다.
+  const minDate = recordFirstDate(viewer, submissions, editingId);
 
   const [initial] = useState<RecordDraft>(() => {
     if (editing) {
@@ -145,13 +147,16 @@ function RecordForm({
         memo: editing.memo,
       };
     }
-    const runDate = prefill.date ?? today;
+    const runDate = prefill.date && prefill.date >= minDate ? prefill.date : today;
     const choices = homeworkChoices({ userId: viewer.id, runDate, today, homework, submissions });
     return {
       runDate,
-      homeworkId: allChoices(choices).some((hw) => hw.id === prefill.homeworkId)
-        ? prefill.homeworkId!
-        : defaultHomeworkId(choices.thisWeek, runDate),
+      homeworkId:
+        runDate === FIRST_TRAINING_DATE
+          ? NOT_HOMEWORK
+          : allChoices(choices).some((hw) => hw.id === prefill.homeworkId)
+            ? prefill.homeworkId!
+            : defaultHomeworkId(choices.thisWeek, runDate),
       recordPhotos: [],
       heartPhotos: [],
       rpe: null,
@@ -185,13 +190,16 @@ function RecordForm({
   // 대회 기록 올리기: 대회(2월 28일에 뛴 기록만)와 개인 러닝만 고른다. 다른 주 숙제와 달력은 없다.
   // 12월 6일 첫 훈련 기록: 날짜와 숙제를 바꾸지 못하게 한다 (개인 러닝 그대로).
   const firstTraining = !!editing && isFirstTraining(editing);
+  // 새로 12월 6일을 고르면 숙제를 고르지 않고 첫 훈련으로 올린다 (숙제 연결 없는 12월 6일 기록).
+  const isFirstDay = !firstTraining && runDate === FIRST_TRAINING_DATE;
   const isRace = homework.some(
     (hw) => hw.kind === "race" && hw.id === (editing?.homeworkId ?? prefill.homeworkId),
   );
   const thisWeek = isRace ? choices.thisWeek.filter((hw) => hw.kind === "race") : choices.thisWeek;
   const all = isRace ? thisWeek : allChoices(choices);
-  const selectedId =
-    pickedId === NOT_HOMEWORK || all.some((hw) => hw.id === pickedId)
+  const selectedId = isFirstDay
+    ? NOT_HOMEWORK
+    : pickedId === NOT_HOMEWORK || all.some((hw) => hw.id === pickedId)
       ? pickedId!
       : defaultHomeworkId(thisWeek, runDate);
   const selected = all.find((hw) => hw.id === selectedId) ?? null;
@@ -265,7 +273,7 @@ function RecordForm({
       setIsSaving(false);
       return setError(errorMessage(e));
     }
-    setFlash(recordToast(selected, !!editing));
+    setFlash(recordToast(selected, !!editing, isFirstDay));
     router.push(afterSaveHref({ editing: !!editing, homework: selected, runDate, query }));
   }
 
@@ -283,7 +291,7 @@ function RecordForm({
   function submit() {
     const check = checkRecord({
       hasRecordPhoto: recordPhotos.length > 0,
-      isHomework: !!selected,
+      isHomework: !!selected || isFirstDay,
       rpe,
       distanceText: distance,
     });
@@ -340,23 +348,29 @@ function RecordForm({
             <p id="run-date-label" className="field-label">
               언제 뛰었나요?
             </p>
-            <div className="grid grid-cols-7 gap-1">
-              {recordDays(weekOf(runDate), today).map((day) => (
-                <Chip
-                  key={day.date}
-                  selected={day.date === runDate}
-                  caption={day.dayName}
-                  marked={recorded.has(day.date)}
-                  disabled={day.isFuture || day.date < RECORD_FIRST_DATE}
-                  onClick={() => pickDate(day.date)}
-                >
-                  {day.dayNumber}
-                </Chip>
-              ))}
-            </div>
-            {recordDays(weekOf(runDate), today).some((day) => recorded.has(day.date)) && (
-              <MarkedLegend className="mt-2" />
+            {isFirstDay ? (
+              // 12월 6일은 1주차(12월 7일~) 요일 칸에 없어서, 고른 날짜를 글로 보여준다.
+              <p>{longDate(runDate)} · 첫 훈련</p>
+            ) : (
+              <div className="grid grid-cols-7 gap-1">
+                {recordDays(weekOf(runDate), today).map((day) => (
+                  <Chip
+                    key={day.date}
+                    selected={day.date === runDate}
+                    caption={day.dayName}
+                    marked={recorded.has(day.date)}
+                    disabled={day.isFuture || day.date < minDate}
+                    onClick={() => pickDate(day.date)}
+                  >
+                    {day.dayNumber}
+                  </Chip>
+                ))}
+              </div>
             )}
+            {!isFirstDay &&
+              recordDays(weekOf(runDate), today).some((day) => recorded.has(day.date)) && (
+                <MarkedLegend className="mt-2" />
+              )}
             {!isRace && (
               <LinkButton
                 aria-haspopup="dialog"
@@ -369,7 +383,14 @@ function RecordForm({
           </div>
         )}
 
-        {!firstTraining && (
+        {isFirstDay && (
+          <div>
+            <p className="field-label">어떤 숙제인가요?</p>
+            <p>첫 훈련</p>
+            <p className="mt-1 text-small text-sub">12월 6일 기록은 첫 훈련 숙제로 올라가요.</p>
+          </div>
+        )}
+        {!firstTraining && !isFirstDay && (
           <div>
             <OptionList
               label="어떤 숙제인가요?"
@@ -422,7 +443,7 @@ function RecordForm({
 
         <RpePicker
           value={rpe}
-          optional={!selected}
+          optional={!selected && !isFirstDay}
           onChange={(value) => {
             setRpe(value);
             setError("");
@@ -455,9 +476,13 @@ function RecordForm({
         {sheet === "calendar" && (
           <CalendarSheet
             value={runDate}
-            min={RECORD_FIRST_DATE}
+            min={minDate}
             max={today}
-            note="훈련이 시작된 12월 7일부터 오늘까지 고를 수 있어요."
+            note={
+              minDate === FIRST_TRAINING_DATE
+                ? "12월 6일 첫 훈련부터 오늘까지 고를 수 있어요."
+                : "훈련이 시작된 12월 7일부터 오늘까지 고를 수 있어요."
+            }
             marked={recorded}
             onClose={() => setSheet(null)}
             onPick={(date) => {

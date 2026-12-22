@@ -17,6 +17,7 @@ import {
   swapMessage,
   type RecordDraft,
   recordedDates,
+  recordFirstDate,
 } from "./record.ts";
 import { SAMPLE_HOMEWORK, SAMPLE_SUBMISSIONS } from "./sample.ts";
 
@@ -222,4 +223,25 @@ test("날짜 고르기의 점: 내가 기록을 올린 날(뛴 날짜)만", () =
   ];
   assert.deepEqual([...recordedDates(subs, "u1")].sort(), ["2026-12-08", "2026-12-10"]);
   assert.equal(recordedDates(subs, "u9").size, 0);
+});
+
+test("기록 올리기 첫날: 12월 6일 첫 훈련을 아직 안 올린 1주차 멤버만 12월 6일부터", () => {
+  const me = { id: "u1", startWeek: 1 };
+  const first = { id: "f", userId: "u1", homeworkId: null, runDate: "2026-12-06" };
+  const other = { id: "o", userId: "u2", homeworkId: null, runDate: "2026-12-06" };
+  assert.equal(recordFirstDate(me, []), "2026-12-06");
+  assert.equal(recordFirstDate(me, [other]), "2026-12-06");
+  // 이미 올렸으면 다시 고를 수 없다
+  assert.equal(recordFirstDate(me, [first]), "2026-12-07");
+  // 그 기록을 고치는 중이면 자기 자신은 빼고 본다
+  assert.equal(recordFirstDate(me, [first], "f"), "2026-12-06");
+  // 숙제에 연결된 12월 6일 기록은 첫 훈련이 아니다
+  assert.equal(recordFirstDate(me, [{ ...first, homeworkId: "w1d1" }]), "2026-12-06");
+  // 나중에 들어온 멤버에게는 첫 훈련 숙제가 나가지 않았다
+  assert.equal(recordFirstDate({ id: "u1", startWeek: 3 }, []), "2026-12-07");
+});
+
+test("첫 훈련을 올리면 안내", () => {
+  assert.equal(recordToast(null, false, true), "첫 훈련을 기록했어요");
+  assert.equal(recordToast(null, true, true), "기록을 수정했어요");
 });
